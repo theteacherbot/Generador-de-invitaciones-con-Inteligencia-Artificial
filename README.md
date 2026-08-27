@@ -96,7 +96,7 @@ El sistema utiliza una estructura W4H1 (Who, What, When, Where, Why, How) para o
 
 ## Licencia
 
-Este proyecto es propiedad de INVITAIA Studio.
+Este proyecto es propiedad del profesor Édgar Herrera Morales.
 
 ## Soporte
 
