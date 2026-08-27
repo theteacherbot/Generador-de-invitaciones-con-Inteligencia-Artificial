@@ -1,0 +1,2564 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>INVITAIA Studio</title>
+    <link rel="icon" href="data:,">
+    <meta name="description" content="Crea invitaciones profesionales impulsadas por IA en segundos.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Playfair+Display:ital,wght@0,400..900;1,400..900&family=Montserrat:wght@100..900&family=Great+Vibes&family=Caveat:wght@400..700&family=Cinzel:wght@400..900&display=swap" rel="stylesheet">
+    <!-- Optional dependencies loaded from CDN to avoid local 404s on GitHub Pages -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/qrcode/build/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <style>
+        /* =========================================================
+           INVITAIA Studio — sistema visual "Papelería de autor"
+           Inspirado en tarjetería fina impresa: papel de algodón,
+           tinta, sello de lacre y relieve dorado. Un solo elemento
+           insignia (el sello de lacre) marca la selección en todo
+           el producto.
+           ========================================================= */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --radius-sm: 0.3rem;
+            --radius: 0.65rem;
+            --radius-lg: 1.1rem;
+
+            --paper: #F6EFDF;
+            --paper-deep: #EEE3C8;
+            --card: #FCF9F0;
+            --card-foreground: #23222A;
+
+            --ink: #201F2B;
+            --ink-soft: #5B5C6B;
+            --ink-faint: #8B8B93;
+
+            --rule: #E1D5B4;
+            --rule-strong: #CDBD93;
+
+            --seal: #7C2233;
+            --seal-deep: #591828;
+            --seal-soft: rgba(124, 34, 51, 0.09);
+
+            --foil: #A07A2E;
+            --foil-soft: rgba(160, 122, 46, 0.14);
+
+            --destructive: #8B3A2B;
+            --destructive-foreground: #FCF9F0;
+
+            --ring: #7C2233;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', system-ui, sans-serif;
+            background-color: var(--paper);
+            background-image:
+                radial-gradient(ellipse 1100px 620px at 50% -6%, rgba(255,255,255,0.55), transparent 60%),
+                url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 0.13 0 0 0 0 0.11 0 0 0 0 0.07 0 0 0 0.05 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E");
+            color: var(--ink);
+            min-height: 100vh;
+            line-height: 1.55;
+        }
+
+        ::selection {
+            background: var(--seal);
+            color: var(--card);
+        }
+
+        h1, h2, h3, h4 {
+            font-family: 'Fraunces', 'Playfair Display', serif;
+            letter-spacing: -0.01em;
+            font-weight: 600;
+            color: var(--ink);
+        }
+
+        a { color: inherit; }
+
+        :focus-visible {
+            outline: 2px solid var(--seal);
+            outline-offset: 2px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+        }
+
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1.75rem 0 1.4rem;
+            border-bottom: 1px solid var(--rule);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.7rem;
+        }
+
+        .logo-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 2.35rem;
+            height: 2.35rem;
+            background: var(--ink);
+            color: var(--paper);
+            border-radius: 50%;
+            box-shadow: 0 0 0 3px var(--paper), 0 0 0 4px var(--foil);
+            font-family: 'Fraunces', serif;
+            font-size: 0.9rem;
+            font-weight: 600;
+            font-style: italic;
+        }
+
+        .logo-text {
+            font-family: 'Fraunces', serif;
+            font-size: 1.2rem;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+        }
+
+        nav {
+            display: flex;
+            align-items: center;
+            gap: 1.75rem;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.18em;
+            color: var(--ink-soft);
+        }
+
+        nav a {
+            position: relative;
+            padding-bottom: 0.35rem;
+            color: var(--ink-soft);
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+            transition: color 0.2s, border-color 0.2s;
+        }
+
+        nav a:hover, nav a.active {
+            color: var(--ink);
+            border-bottom-color: var(--seal);
+        }
+
+        main {
+            padding: 0 0 6rem;
+        }
+
+        .hero {
+            text-align: center;
+            max-width: 34rem;
+            margin: 0 auto;
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+            font-size: 0.68rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.32em;
+            color: var(--foil);
+            margin: 3rem 0 1.75rem;
+        }
+
+        .badge::before, .badge::after {
+            content: "";
+            width: 1.75rem;
+            height: 1px;
+            background: var(--foil);
+            opacity: 0.6;
+        }
+
+        .hero h1 {
+            font-size: 3.1rem;
+            font-weight: 600;
+            line-height: 1.08;
+            margin-bottom: 1.25rem;
+        }
+
+        .hero h1 .gold {
+            color: var(--seal);
+            font-style: italic;
+        }
+
+        .hero p {
+            font-size: 1.075rem;
+            color: var(--ink-soft);
+            margin: 0 auto;
+        }
+
+        .templates-grid {
+            display: grid;
+            grid-template-columns: repeat(1, 1fr);
+            gap: 1.1rem;
+            margin-top: 3.25rem;
+        }
+
+        @media (min-width: 640px) {
+            .templates-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .templates-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+        }
+
+        .template-card {
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 1rem;
+            padding: 1.5rem;
+            background: var(--card);
+            border: 1px solid var(--rule);
+            border-radius: var(--radius);
+            text-align: left;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+
+        .template-card:hover {
+            transform: translateY(-0.2rem);
+            border-color: var(--rule-strong);
+            box-shadow: 0 18px 40px -22px rgba(32, 31, 43, 0.35);
+        }
+
+        .template-card.selected {
+            border-color: var(--seal);
+            box-shadow: 0 14px 34px -18px rgba(124, 34, 51, 0.45);
+        }
+
+        .template-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 3.4rem;
+            height: 3.4rem;
+            background: var(--paper);
+            border: 1px solid var(--rule);
+            border-radius: 50%;
+            color: var(--ink);
+            transition: border-color 0.2s, background-color 0.2s;
+        }
+
+        .template-icon svg {
+            width: 1.55rem;
+            height: 1.55rem;
+        }
+
+        .template-card.selected .template-icon {
+            background: var(--seal-soft);
+            border-color: var(--seal);
+            color: var(--seal);
+        }
+
+        .template-card h3 {
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+
+        .template-card p {
+            font-size: 0.875rem;
+            color: var(--ink-soft);
+        }
+
+        /* Indicador de selección: pequeño sello de lacre */
+        .template-indicator {
+            position: absolute;
+            top: 1.3rem;
+            right: 1.3rem;
+            width: 0.85rem;
+            height: 0.85rem;
+            border-radius: 50%;
+            border: 1.5px solid var(--rule-strong);
+            background: transparent;
+            transition: background-color 0.25s, border-color 0.25s, box-shadow 0.25s;
+        }
+
+        .template-card.selected .template-indicator {
+            border-color: var(--seal-deep);
+            background:
+                radial-gradient(circle at 32% 28%, rgba(255,255,255,0.45), transparent 45%),
+                radial-gradient(circle at center, var(--seal) 60%, var(--seal-deep) 100%);
+            box-shadow: 0 1px 3px rgba(89, 24, 40, 0.5);
+        }
+
+        .continue-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 12.5rem;
+            padding: 0.8rem 1.6rem;
+            background: var(--ink);
+            color: var(--paper);
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.14em;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.15s;
+            margin-top: 2.5rem;
+        }
+
+        .continue-btn:hover:not(:disabled) {
+            background: var(--seal-deep);
+        }
+
+        .continue-btn:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        .continue-btn:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .form-section {
+            max-width: 48rem;
+            margin: 0 auto;
+            display: none;
+        }
+
+        .form-section.active {
+            display: block;
+        }
+
+        .back-btn {
+            display: inline-block;
+            padding: 0.5rem 0;
+            margin: 2.5rem 0 1.5rem;
+            font-size: 0.8rem;
+            letter-spacing: 0.05em;
+            color: var(--ink-soft);
+            background: none;
+            border: none;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+
+        .back-btn:hover {
+            color: var(--seal);
+        }
+
+        .form-header {
+            margin-bottom: 2rem;
+        }
+
+        .form-header .template-name {
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.3em;
+            color: var(--foil);
+        }
+
+        .form-header h2 {
+            font-size: 1.9rem;
+            font-weight: 600;
+            margin-top: 0.5rem;
+        }
+
+        .form-header p {
+            color: var(--ink-soft);
+            margin-top: 0.5rem;
+        }
+
+        .form-card {
+            background: var(--card);
+            border: 1px solid var(--rule);
+            border-radius: var(--radius-lg);
+            padding: 1.5rem 2rem;
+            box-shadow: 0 20px 50px -30px rgba(32, 31, 43, 0.4);
+        }
+
+        @media (min-width: 640px) {
+            .form-card {
+                padding: 2rem;
+            }
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1.25rem;
+        }
+
+        @media (min-width: 640px) {
+            .form-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .form-group.full-width {
+            grid-column: 1 / -1;
+        }
+
+        .form-group label {
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--ink);
+        }
+
+        .form-group label .required {
+            color: var(--seal);
+            margin-left: 0.25rem;
+        }
+
+        .form-group input,
+        .form-group textarea,
+        .form-group select {
+            padding: 0.625rem 0.7rem;
+            border: 1px solid var(--rule-strong);
+            border-radius: var(--radius-sm);
+            font-family: inherit;
+            font-size: 0.875rem;
+            background: var(--card);
+            color: var(--ink);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--seal);
+            box-shadow: 0 0 0 3px var(--seal-soft);
+        }
+
+        .form-group textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        .submit-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0.8rem 1.6rem;
+            background: var(--ink);
+            color: var(--paper);
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .submit-btn:hover {
+            background: var(--seal-deep);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .form-actions {
+            display: flex;
+            justify-content: flex-end;
+            padding-top: 0.5rem;
+        }
+
+        footer {
+            border-top: 1px solid var(--rule);
+            padding: 2.5rem 0;
+            text-align: center;
+            font-size: 0.75rem;
+            letter-spacing: 0.02em;
+            color: var(--ink-faint);
+            line-height: 1.8;
+        }
+
+        footer a {
+            color: var(--seal);
+            text-decoration: none;
+            border-bottom: 1px solid transparent;
+        }
+
+        footer a:hover {
+            border-bottom-color: var(--seal);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .result-section {
+            max-width: 80rem;
+            margin: 0 auto;
+            display: none;
+        }
+
+        .result-section.active {
+            display: block;
+        }
+
+        .result-header {
+            margin: 2.75rem 0 2rem;
+        }
+
+        .result-header .badge {
+            margin: 0 0 0.5rem;
+        }
+
+        .result-header h2 {
+            font-size: 1.9rem;
+            font-weight: 600;
+            margin-top: 0.5rem;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 2rem;
+        }
+
+        @media (min-width: 1024px) {
+            .result-grid {
+                grid-template-columns: 1.65fr 1fr;
+            }
+        }
+
+        .result-sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+
+        .action-btn {
+            padding: 0.55rem 1rem;
+            border: 1px solid var(--rule-strong);
+            background: var(--card);
+            color: var(--ink);
+            border-radius: var(--radius-sm);
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .action-btn:hover {
+            border-color: var(--seal);
+            color: var(--seal);
+        }
+
+        .action-btn.primary {
+            background: var(--ink);
+            color: var(--paper);
+            border-color: var(--ink);
+        }
+
+        .action-btn.primary:hover {
+            background: var(--seal-deep);
+            color: var(--paper);
+            border-color: var(--seal-deep);
+        }
+
+        .code-card {
+            background: var(--card);
+            border: 1px solid var(--rule);
+            border-radius: var(--radius-lg);
+            padding: 1.35rem;
+        }
+
+        .code-card.compact {
+            padding: 0.85rem 1rem;
+        }
+
+        .code-card.compact .code-card-header h3 {
+            font-size: 0.72rem;
+        }
+
+        #json-w4h1-output {
+            background: var(--paper);
+            border: 1px solid var(--rule);
+            border-radius: var(--radius-sm);
+            padding: 0.85rem;
+            font-size: 0.72rem;
+            line-height: 1.55;
+            max-height: 16rem;
+            overflow: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: 'SFMono-Regular', Menlo, Consolas, monospace;
+            color: var(--ink);
+        }
+
+        #sidebar-fields-container .form-group {
+            margin-bottom: 0.8rem;
+        }
+
+        #sidebar-fields-container label {
+            font-size: 0.74rem;
+            display: block;
+            margin-bottom: 0.3rem;
+        }
+
+        #sidebar-fields-container input,
+        #sidebar-fields-container select,
+        #sidebar-fields-container textarea {
+            width: 100%;
+            padding: 0.45rem 0.55rem;
+            font-size: 0.8rem;
+            border: 1px solid var(--rule-strong);
+            border-radius: var(--radius-sm);
+            background: var(--card);
+            color: var(--ink);
+            font-family: inherit;
+        }
+
+        #sidebar-fields-container textarea {
+            min-height: 56px;
+            resize: vertical;
+        }
+
+        #sidebar-fields-container input:focus,
+        #sidebar-fields-container select:focus,
+        #sidebar-fields-container textarea:focus {
+            outline: none;
+            border-color: var(--seal);
+            box-shadow: 0 0 0 3px var(--seal-soft);
+        }
+
+        .code-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+
+        .code-card-header h3 {
+            font-family: 'Inter', sans-serif;
+            font-size: 0.78rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.14em;
+            color: var(--foil);
+        }
+
+        .code-card pre {
+            background: var(--paper);
+            border: 1px solid var(--rule);
+            border-radius: var(--radius-sm);
+            padding: 1rem;
+            font-size: 0.75rem;
+            line-height: 1.625;
+            max-height: 18rem;
+            overflow: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .code-card p {
+            background: var(--paper);
+            border-radius: var(--radius-sm);
+            padding: 1rem;
+            font-size: 0.875rem;
+            line-height: 1.571;
+        }
+
+        .code-card .note {
+            margin-top: 0.75rem;
+            font-size: 0.75rem;
+            color: var(--ink-faint);
+        }
+
+        /* Estilos del Generador de Tarjetas con IA */
+        .spinner {
+            border: 3px solid var(--rule);
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border-top-color: var(--seal);
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .spinner { animation-duration: 2.2s; }
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .result-left-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1.5rem;
+            width: 100%;
+        }
+
+        .invitation-preview-container {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+        }
+
+        .card-canvas-container {
+            position: relative;
+            width: 100%;
+            max-width: 460px;
+            margin: 0 auto;
+            aspect-ratio: 1024/1792;
+            background: var(--paper-deep);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 24px 50px -22px rgba(32, 31, 43, 0.4);
+            overflow: hidden;
+            border: 1px solid var(--rule);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: box-shadow 0.3s ease;
+        }
+
+        .card-canvas-container:hover {
+            box-shadow: 0 28px 60px -20px rgba(124, 34, 51, 0.28);
+        }
+
+        #invitation-img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+    </style>
+
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div class="logo">
+                <div class="logo-icon">iA</div>
+                <span class="logo-text">INVITAIA</span>
+            </div>
+            <nav id="nav-bar">
+                <a href="#" id="nav-studio" class="active" onclick="goToStudio(event)">Studio</a>
+                <a href="#" id="nav-projects" onclick="showProjects(event)">Mis Proyectos</a>
+            </nav>
+        </header>
+
+        <main>
+            <!-- Seleccion de plantilla -->
+            <section id="select-section" class="hero">
+                <span class="badge">Powered by AI</span>
+                <h1>INVITAIA <span class="gold">Studio</span></h1>
+                <p>Crea invitaciones profesionales impulsadas por IA. Elige el tipo de evento para comenzar.</p>
+                
+                <div class="templates-grid" id="templates-grid">
+                    <!-- Las tarjetas se generan con JavaScript -->
+                </div>
+
+                <button class="continue-btn" id="continue-btn" disabled>
+                    Continuar ->
+                </button>
+            </section>
+
+            <!-- Formulario -->
+            <section id="form-section" class="form-section">
+                <button class="back-btn" onclick="goToSelect()">-> Cambiar tipo de evento</button>
+                
+                <div class="form-header">
+                    <div class="template-name" id="form-template-name"></div>
+                    <h2>Completa los detalles</h2>
+                    <p>Estos datos generaran automaticamente el JSON, prompt, QR y PDF.</p>
+                </div>
+
+                <div class="form-card">
+                    <form id="invitation-form" class="form-grid" onsubmit="submitForm(event)">
+                        <!-- Los campos se generan dinamicamente -->
+                    </form>
+                </div>
+            </section>
+
+            <!-- Resultados -->
+            <section id="result-section" class="result-section">
+                <div class="result-header">
+                    <span class="badge">Generador de Invitación IA</span>
+                    <h2>Diseña tu invitación con Inteligencia Artificial</h2>
+                </div>
+
+                <div class="result-grid">
+                    <!-- Columna izquierda: Imagen generada / Vista Previa y Descarga -->
+                    <div class="result-left-panel">
+                        <div class="invitation-preview-container">
+                            <div class="card-canvas-container" id="canvas-container">
+                                <div id="card-placeholder-text" style="padding: 2rem; text-align: center; display: flex; flex-direction: column; gap: 0.75rem; align-items: center;">
+                                    <p style="color: var(--ink-soft); font-size: 0.95rem; max-width: 22rem;">Ajusta los detalles en el panel de la derecha y haz clic en <b>Generar Tarjeta</b> para crear tu invitación completa con IA.</p>
+                                </div>
+                                <div id="card-loading-container" class="hidden" style="text-align: center; padding: 2rem;">
+                                    <div class="spinner"></div>
+                                    <p style="font-weight: 600; font-size: 1rem; color: var(--ink);" id="generation-status-text">Generando invitación completa con IA...</p>
+                                    <p style="font-size: 0.75rem; color: var(--ink-soft); margin-top: 0.5rem;">Esto puede tomar entre 10 y 30 segundos.</p>
+                                </div>
+                                <img id="invitation-img" class="hidden" alt="Invitación generada por IA" crossorigin="anonymous" style="width: 100%; height: 100%; object-fit: contain;" />
+                            </div>
+                        </div>
+
+                        <div style="margin-top: 1rem; display: flex; gap: 0.5rem; width: 100%; max-width: 460px;">
+                            <button class="action-btn primary" id="download-btn" disabled onclick="downloadCardPNG()" style="flex: 1; padding: 0.75rem; font-weight: 600;">Descargar tarjeta (PNG)</button>
+                            <button class="action-btn" onclick="editForm()" style="padding: 0.75rem;"><- Editar datos</button>
+                        </div>
+                    </div>
+
+                    <!-- Columna derecha: Opciones del Generador IA -->
+                    <div class="result-sidebar">
+                        <div class="code-card compact">
+                            <div class="code-card-header" style="margin-bottom: 0.4rem;">
+                                <h3>API Key</h3>
+                                <a href="https://enter.pollinations.ai/" target="_blank" class="action-btn" style="font-size: 0.68rem; text-decoration: none; padding: 0.2rem 0.4rem; line-height: 1;">Obtener key</a>
+                            </div>
+                            <div style="display: flex; gap: 0.4rem;">
+                                <input type="password" id="api-key-input" placeholder="API Key de Pollinations" style="flex: 1; min-width: 0; padding: 0.4rem 0.5rem; border: 1px solid var(--rule-strong); border-radius: 0.3rem; font-size: 0.78rem; background: var(--card); color: var(--ink);" oninput="onApiKeyInput()" />
+                                <button class="action-btn" id="save-key-btn" onclick="saveApiKey()" style="padding: 0.4rem 0.6rem; font-size: 0.75rem;">Guardar</button>
+                                <button class="action-btn" id="delete-key-btn" onclick="deleteApiKey()" style="padding: 0.4rem 0.6rem; font-size: 0.75rem; color: var(--destructive);">Borrar</button>
+                            </div>
+                            <span style="display:block; margin-top:0.4rem; font-size: 0.66rem; color: var(--ink-faint);">Se almacena localmente en tu navegador.</span>
+                        </div>
+
+                        <div class="code-card compact">
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label style="font-size: 0.78rem; font-weight: 600; margin-bottom: 0.2rem; display: block;">Modelo de Generación</label>
+                                <select id="model-select" onchange="saveSelectedModel()" style="width: 100%; padding: 0.4rem 0.5rem; border: 1px solid var(--rule-strong); border-radius: 0.3rem; font-size: 0.78rem; background: var(--card); color: var(--ink);">
+                                    <option value="zimage" selected>zimage (Recomendado)</option>
+                                    <option value="seedream5-Pro">seedream5-Pro</option>
+                                    <option value="seedream5">seedream5</option>
+                                    <option value="Nanobanana-2-lite">Nanobanana-2-lite</option>
+                                    <option value="gpt-image-2">gpt-image-2</option>
+                                    <option value="Nanobanana">Nanobanana</option>
+                                    <option value="seedream">seedream</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="code-card">
+                            <div class="code-card-header" style="margin-bottom: 0.6rem;">
+                                <h3 id="sidebar-fields-title">Detalles de la invitación</h3>
+                            </div>
+                            <div id="sidebar-fields-container">
+                                <!-- Campos dinamicos segun la plantilla seleccionada -->
+                            </div>
+                        </div>
+
+                        <div class="code-card" style="display: flex; flex-direction: column; gap: 0.75rem;">
+                            <div class="code-card-header">
+                                <h3>System Prompt</h3>
+                                <button class="action-btn" onclick="copyToClipboard('prompt')">Copiar</button>
+                            </div>
+                            <textarea id="prompt-output" style="width: 100%; min-height: 120px; padding: 0.6rem; border: 1px solid var(--rule-strong); border-radius: 0.4rem; font-size: 0.8rem; font-family: inherit; resize: vertical; background: var(--card); color: var(--ink); line-height: 1.4;" oninput="onPromptInput()"></textarea>
+                            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 0.1rem;">
+                                <span class="note" style="margin: 0; font-size: 0.7rem; color: var(--ink-faint);">Puedes editar el prompt antes de generar.</span>
+                                <button class="action-btn" onclick="restorePrompt()" style="font-size: 0.7rem; padding: 0.2rem 0.45rem;">Restablecer</button>
+                            </div>
+                        </div>
+
+                        <div class="code-card" style="display: flex; flex-direction: column; gap: 0.6rem;">
+                            <div class="code-card-header">
+                                <h3>JSON W4H1</h3>
+                                <button class="action-btn" onclick="copyToClipboard('json')">Copiar</button>
+                            </div>
+                            <pre id="json-w4h1-output" style="margin: 0;"></pre>
+                        </div>
+
+                        <button class="continue-btn" id="generate-card-btn" onclick="generateInvitationCard()" style="width: 100%; margin-top: 0.25rem; padding: 0.9rem; font-size: 0.82rem;">
+                            Generar Tarjeta
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Proyectos -->
+            <section id="projects-section" class="result-section">
+                <div class="result-header">
+                    <span class="badge">Biblioteca</span>
+                    <h2>Mis Proyectos</h2>
+                    <p style="color: var(--muted-foreground); margin-top: 0.5rem;">Todas tus invitaciones guardadas automaticamente en el backend.</p>
+                </div>
+                
+                <div id="projects-loading" style="text-align: center; padding: 2rem; color: var(--muted-foreground);">
+                    Cargando proyectos...
+                </div>
+
+                <div id="projects-empty" class="hidden" style="text-align: center; padding: 4rem 2rem; border: 1px solid var(--border); border-radius: 1rem; background: var(--card); box-shadow: 0 20px 60px -20px rgba(38, 38, 38, 0.18);">
+                    <p style="color: var(--muted-foreground); font-size: 1rem;">Aun no tienes proyectos guardados en el backend.</p>
+                    <button class="continue-btn" onclick="goToStudio(event)" style="margin-top: 1.5rem;">Crear tu primera invitacion</button>
+                </div>
+
+                <div id="projects-grid" class="templates-grid" style="margin-top: 2rem;">
+                    <!-- Los proyectos cargados de Supabase se renderizan aqui -->
+                </div>
+            </section>
+        </main>
+
+        <footer>
+            Herramienta disenada por el profesor <b>Edgar Herrera Morales</b><br/> con tecnologia <b><a href="https://pollinations.ai/play">Pollinations</b></a> y el apoyo de <b>VS Code</b><br/> INVITAIA Studio
+        </footer>
+    </div>
+
+    <script>
+        // Plantillas de eventos
+        const EVENT_TEMPLATES = [
+            {
+                id: "cumpleanos",
+                name: "Cumpleanos",
+                description: "Celebra un ano mas con una invitacion memorable.",
+                icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21h16M6 21v-5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v5M8 14v-3M16 14v-3M12 14V9M12 9c-1 0-1.5-.8-1.5-1.5S11.3 6 12 5c.7 1 1.5 1.8 1.5 2.5S13 9 12 9z"/></svg>',
+                fields: [
+                    { name: "nombre", label: "Nombre", type: "text", required: true },
+                    { name: "edad", label: "Edad", type: "number", required: true },
+                    { name: "fecha", label: "Fecha", type: "date", required: true },
+                    { name: "hora", label: "Hora", type: "time", required: true },
+                    { name: "lugar", label: "Lugar", type: "text", required: true },
+                    { name: "direccion", label: "Direccion", type: "text", placeholder: "Direccion o link de Google Maps" },
+                    { name: "anfitrion", label: "Organiza", type: "text", placeholder: "Ej: Familia Herrera" },
+                    { name: "fechaLimiteConfirmacion", label: "Confirmar antes de", type: "date" },
+                    { name: "tema", label: "Tema", type: "text", placeholder: "Ej: Tropical, Neon" },
+                    { name: "colores", label: "Colores", type: "text", placeholder: "Ej: Dorado y blanco" },
+                    { name: "codigoVestimenta", label: "Codigo de vestimenta", type: "text", placeholder: "Ej: Casual elegante" },
+                    { name: "notas", label: "Notas adicionales", type: "textarea", placeholder: "Ej: Solo adultos, trae tu regalo" },
+                    { name: "instagram", label: "Instagram", type: "text", placeholder: "@usuario" },
+                    { name: "whatsapp", label: "WhatsApp", type: "text", placeholder: "+57 300 000 0000" }
+                ]
+            },
+            {
+                id: "matrimonio",
+                name: "Matrimonio",
+                description: "Una invitacion elegante para el dia mas especial.",
+                icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 15a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM15 15a4 4 0 1 0 0-8 4 4 0 0 0 0 8z"/></svg>',
+                fields: [
+                    { name: "novia", label: "Nombre Novia", type: "text", required: true },
+                    { name: "novio", label: "Nombre Novio", type: "text", required: true },
+                    { name: "fecha", label: "Fecha", type: "date", required: true },
+                    { name: "hora", label: "Hora", type: "time", required: true },
+                    { name: "ceremonia", label: "Ceremonia", type: "text", required: true, placeholder: "Iglesia / lugar" },
+                    { name: "recepcion", label: "Recepcion", type: "text", required: true, placeholder: "Salon / lugar" },
+                    { name: "padres", label: "Padres / Padrinos", type: "text", placeholder: "Ej: Familia Perez y Familia Gomez" },
+                    { name: "fechaLimiteConfirmacion", label: "Confirmar antes de", type: "date" },
+                    { name: "codigoVestimenta", label: "Codigo de vestimenta", type: "text", placeholder: "Ej: Etiqueta rigurosa" },
+                    { name: "mesaRegalos", label: "Mesa de regalos", type: "text", placeholder: "Tienda o link" },
+                    { name: "cuentaRegalo", label: "Cuenta para regalo", type: "text", placeholder: "Banco y numero de cuenta (opcional)" },
+                    { name: "mensaje", label: "Mensaje", type: "textarea", placeholder: "Una frase especial para la invitacion" },
+                    { name: "instagram", label: "Instagram", type: "text", placeholder: "@usuario" },
+                    { name: "whatsapp", label: "WhatsApp", type: "text", placeholder: "+57 300 000 0000" }
+                ]
+            },
+            {
+                id: "quince",
+                name: "Quince Anos",
+                description: "Diseno sofisticado para una noche inolvidable.",
+                icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 18h14M5.5 18l1.5-8 3 4 2-6 2 6 3-4 1.5 8"/></svg>',
+                fields: [
+                    { name: "nombre", label: "Nombre", type: "text", required: true },
+                    { name: "fecha", label: "Fecha", type: "date", required: true },
+                    { name: "hora", label: "Hora", type: "time", required: true },
+                    { name: "lugar", label: "Lugar", type: "text", required: true },
+                    { name: "padres", label: "Padres", type: "text", placeholder: "Ej: Sr. y Sra. Herrera" },
+                    { name: "fechaLimiteConfirmacion", label: "Confirmar antes de", type: "date" },
+                    { name: "tema", label: "Tema", type: "text", placeholder: "Ej: Cenicienta, Hollywood" },
+                    { name: "colores", label: "Colores", type: "text", placeholder: "Ej: Rosado y plata" },
+                    { name: "codigoVestimenta", label: "Codigo de vestimenta", type: "text", placeholder: "Ej: Formal" },
+                    { name: "corteHonor", label: "Corte de honor", type: "text", placeholder: "Chambelanes / damas (opcional)" },
+                    { name: "instagram", label: "Instagram", type: "text", placeholder: "@usuario" },
+                    { name: "whatsapp", label: "WhatsApp", type: "text", placeholder: "+57 300 000 0000" }
+                ]
+            },
+            {
+                id: "graduacion",
+                name: "Graduacion",
+                description: "Honra un logro academico con estilo.",
+                icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 8l10 5 10-5-10-5zM6 11v5c0 1.5 3 3 6 3s6-1.5 6-3v-5M22 8v6"/></svg>',
+                fields: [
+                    { name: "nombre", label: "Nombre del graduado", type: "text", required: true },
+                    { name: "titulo", label: "Titulo / Grado", type: "text", required: true, placeholder: "Ej: Ingenieria" },
+                    { name: "institucion", label: "Institucion", type: "text", required: true },
+                    { name: "fecha", label: "Fecha", type: "date", required: true },
+                    { name: "hora", label: "Hora", type: "time", required: true },
+                    { name: "lugar", label: "Lugar", type: "text", required: true },
+                    { name: "promocion", label: "Promocion", type: "text", placeholder: "Ej: 2026" },
+                    { name: "fechaLimiteConfirmacion", label: "Confirmar antes de", type: "date" },
+                    { name: "codigoVestimenta", label: "Codigo de vestimenta", type: "text", placeholder: "Ej: Formal" },
+                    { name: "mensaje", label: "Mensaje", type: "textarea", placeholder: "Una frase de felicitacion" },
+                    { name: "instagram", label: "Instagram", type: "text", placeholder: "@usuario" },
+                    { name: "whatsapp", label: "WhatsApp", type: "text", placeholder: "+57 300 000 0000" }
+                ]
+            },
+            {
+                id: "comunion",
+                name: "Primera Comunion",
+                description: "Una invitacion serena para un da sagrado.",
+                icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="4.3" r="1.3"/><path d="M12 2v20M7.5 8h9"/></svg>',
+                fields: [
+                    { name: "nombre", label: "Nombre del nino/a", type: "text", required: true },
+                    { name: "parroquia", label: "Parroquia / Iglesia", type: "text", required: true },
+                    { name: "fecha", label: "Fecha", type: "date", required: true },
+                    { name: "hora", label: "Hora", type: "time", required: true },
+                    { name: "lugarRecepcion", label: "Lugar de la recepcion", type: "text", placeholder: "Si es distinto a la iglesia" },
+                    { name: "padres", label: "Padres", type: "text", placeholder: "Ej: Sr. y Sra. Herrera" },
+                    { name: "fechaLimiteConfirmacion", label: "Confirmar antes de", type: "date" },
+                    { name: "colores", label: "Colores", type: "text", placeholder: "Ej: Blanco y dorado" },
+                    { name: "instagram", label: "Instagram", type: "text", placeholder: "@usuario" },
+                    { name: "whatsapp", label: "WhatsApp", type: "text", placeholder: "+57 300 000 0000" }
+                ]
+            },
+            {
+                id: "babyshower",
+                name: "Baby Shower",
+                description: "Da la bienvenida con dulzura y elegancia.",
+                icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM12 16v3a2 2 0 1 1-2-2"/></svg>',
+                fields: [
+                    { name: "mama", label: "Nombre de la mama", type: "text", required: true },
+                    { name: "papa", label: "Nombre del papa", type: "text", placeholder: "Opcional" },
+                    { name: "bebe", label: "Nombre del bebe", type: "text", placeholder: "Si ya tiene nombre" },
+                    { name: "genero", label: "Genero", type: "text", placeholder: "Nino / Nina / Sorpresa" },
+                    { name: "fecha", label: "Fecha", type: "date", required: true },
+                    { name: "hora", label: "Hora", type: "time", required: true },
+                    { name: "lugar", label: "Lugar", type: "text", required: true },
+                    { name: "fechaLimiteConfirmacion", label: "Confirmar antes de", type: "date" },
+                    { name: "tema", label: "Tema", type: "text", placeholder: "Ej: Nubes, Safari" },
+                    { name: "colores", label: "Colores", type: "text", placeholder: "Ej: Amarillo y blanco" },
+                    { name: "mesaRegalos", label: "Mesa de regalos", type: "text", placeholder: "Tienda o link" },
+                    { name: "instagram", label: "Instagram", type: "text", placeholder: "@usuario" },
+                    { name: "whatsapp", label: "WhatsApp", type: "text", placeholder: "+57 300 000 0000" }
+                ]
+            },
+            {
+                id: "aniversario",
+                name: "Aniversario",
+                description: "Conmemora anos de amor o historia.",
+                icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.5-9.5-9C.8 7.6 2.5 4 6 4c2 0 3.5 1.2 6 4 2.5-2.8 4-4 6-4 3.5 0 5.2 3.6 3.5 7-2.5 4.5-9.5 9-9.5 9z"/></svg>',
+                fields: [
+                    { name: "personas", label: "Personas / Pareja", type: "text", required: true, placeholder: "Ej: Ana & Luis" },
+                    { name: "anios", label: "Anos a celebrar", type: "number", required: true },
+                    { name: "fecha", label: "Fecha", type: "date", required: true },
+                    { name: "hora", label: "Hora", type: "time", required: true },
+                    { name: "lugar", label: "Lugar", type: "text", required: true },
+                    { name: "tipo", label: "Tipo", type: "text", placeholder: "Bodas / Empresa / Amistad" },
+                    { name: "fechaLimiteConfirmacion", label: "Confirmar antes de", type: "date" },
+                    { name: "codigoVestimenta", label: "Codigo de vestimenta", type: "text", placeholder: "Ej: Elegante" },
+                    { name: "mensaje", label: "Mensaje", type: "textarea", placeholder: "Una frase o dedicatoria especial" },
+                    { name: "instagram", label: "Instagram", type: "text", placeholder: "@usuario" },
+                    { name: "whatsapp", label: "WhatsApp", type: "text", placeholder: "+57 300 000 0000" }
+                ]
+            },
+            {
+                id: "fiesta",
+                name: "Fiesta Especial",
+                description: "Para cualquier celebracion fuera de catalogo.",
+                icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="17.5" cy="5" r="0.9"/><circle cx="20.5" cy="9" r="0.9"/><circle cx="13" cy="4" r="0.9"/><path d="M15 9l2.8-1M15 9l1-2.8"/><path d="M4.5 19.5 15 9"/></svg>',
+                fields: [
+                    { name: "titulo", label: "Titulo del evento", type: "text", required: true, placeholder: "Ej: Halloween Gala" },
+                    { name: "anfitrion", label: "Anfitrion", type: "text", required: true },
+                    { name: "fecha", label: "Fecha", type: "date", required: true },
+                    { name: "hora", label: "Hora", type: "time", required: true },
+                    { name: "lugar", label: "Lugar", type: "text", required: true },
+                    { name: "fechaLimiteConfirmacion", label: "Confirmar antes de", type: "date" },
+                    { name: "tema", label: "Tema / Concepto", type: "text" },
+                    { name: "dresscode", label: "Dress code", type: "text", placeholder: "Ej: Black tie" },
+                    { name: "descripcion", label: "Descripcion", type: "textarea" },
+                    { name: "instagram", label: "Instagram", type: "text", placeholder: "@usuario" },
+                    { name: "whatsapp", label: "WhatsApp", type: "text", placeholder: "+57 300 000 0000" }
+                ]
+            },
+            {
+                id: "bautizo",
+                name: "Bautizo",
+                description: "Una invitacion dulce para un momento espiritual en familia.",
+                icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c3 4 6 8 6 11a6 6 0 1 1-12 0c0-3 3-7 6-11z"/></svg>',
+                fields: [
+                    { name: "nombreBebe", label: "Nombre del bebe", type: "text", required: true },
+                    { name: "fecha", label: "Fecha", type: "date", required: true },
+                    { name: "hora", label: "Hora", type: "time", required: true },
+                    { name: "parroquia", label: "Iglesia / Parroquia", type: "text", required: true },
+                    { name: "lugarRecepcion", label: "Lugar de recepcion", type: "text", placeholder: "Salon o casa" },
+                    { name: "padres", label: "Padres", type: "text", placeholder: "Ej: Camila y Juan" },
+                    { name: "padrinos", label: "Padrinos", type: "text", placeholder: "Nombres de padrinos" },
+                    { name: "fechaLimiteConfirmacion", label: "Confirmar antes de", type: "date" },
+                    { name: "codigoVestimenta", label: "Codigo de vestimenta", type: "text", placeholder: "Ej: Blanco y pastel" },
+                    { name: "mensaje", label: "Mensaje", type: "textarea", placeholder: "Frase especial para el bautizo" },
+                    { name: "instagram", label: "Instagram", type: "text", placeholder: "@usuario" },
+                    { name: "whatsapp", label: "WhatsApp", type: "text", placeholder: "+57 300 000 0000" }
+                ]
+            },
+            {
+                id: "despedida",
+                name: "Despedida de Soltero/a",
+                description: "Un diseno vibrante para celebrar antes del gran dia.",
+                icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14l-7 8-7-8zM12 12v6M8 18h8"/></svg>',
+                fields: [
+                    { name: "homenajeado", label: "Nombre del homenajeado", type: "text", required: true },
+                    { name: "tipo", label: "Tipo", type: "text", placeholder: "Soltero / Soltera" },
+                    { name: "fecha", label: "Fecha", type: "date", required: true },
+                    { name: "hora", label: "Hora", type: "time", required: true },
+                    { name: "lugar", label: "Lugar", type: "text", required: true },
+                    { name: "anfitrion", label: "Anfitrion", type: "text", placeholder: "Quien organiza" },
+                    { name: "dresscode", label: "Dress code", type: "text", placeholder: "Ej: All black" },
+                    { name: "tema", label: "Tema", type: "text", placeholder: "Ej: Tropical Night" },
+                    { name: "fechaLimiteConfirmacion", label: "Confirmar antes de", type: "date" },
+                    { name: "notas", label: "Notas", type: "textarea", placeholder: "Indicaciones importantes" },
+                    { name: "instagram", label: "Instagram", type: "text", placeholder: "@usuario" },
+                    { name: "whatsapp", label: "WhatsApp", type: "text", placeholder: "+57 300 000 0000" }
+                ]
+            },
+            {
+                id: "corporativo",
+                name: "Evento Corporativo",
+                description: "Invitaciones profesionales para lanzamientos, networking y cumbres.",
+                icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 21V5l6-3 6 3v16M9 21v-4h6v4M8 9h1M8 13h1M15 9h1M15 13h1"/></svg>',
+                fields: [
+                    { name: "empresa", label: "Empresa", type: "text", required: true },
+                    { name: "titulo", label: "Titulo del evento", type: "text", required: true },
+                    { name: "fecha", label: "Fecha", type: "date", required: true },
+                    { name: "hora", label: "Hora", type: "time", required: true },
+                    { name: "lugar", label: "Lugar", type: "text", required: true },
+                    { name: "direccion", label: "Direccion", type: "text", placeholder: "Direccion o enlace" },
+                    { name: "ponente", label: "Ponente principal", type: "text", placeholder: "Nombre y cargo" },
+                    { name: "tipo", label: "Tipo de evento", type: "text", placeholder: "Seminario, lanzamiento, networking" },
+                    { name: "fechaLimiteConfirmacion", label: "Confirmar antes de", type: "date" },
+                    { name: "descripcion", label: "Descripcion", type: "textarea", placeholder: "Agenda breve o objetivo" },
+                    { name: "instagram", label: "Instagram", type: "text", placeholder: "@empresa" },
+                    { name: "whatsapp", label: "WhatsApp", type: "text", placeholder: "+57 300 000 0000" }
+                ]
+            },
+            {
+                id: "navidad",
+                name: "Cena de Navidad",
+                description: "Invitacion calida para compartir en familia, amigos o empresa.",
+                icon: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v3M9 5h6M12 8a6 6 0 1 0 0 12 6 6 0 0 0 0-12zM9 11h6M9 15h6"/></svg>',
+                fields: [
+                    { name: "anfitrion", label: "Anfitrion", type: "text", required: true },
+                    { name: "fecha", label: "Fecha", type: "date", required: true },
+                    { name: "hora", label: "Hora", type: "time", required: true },
+                    { name: "lugar", label: "Lugar", type: "text", required: true },
+                    { name: "direccion", label: "Direccion", type: "text", placeholder: "Direccion completa" },
+                    { name: "tipo", label: "Tipo", type: "text", placeholder: "Familiar, empresarial, amigos" },
+                    { name: "menu", label: "Menu destacado", type: "text", placeholder: "Ej: pavo, tamales, postres" },
+                    { name: "codigoVestimenta", label: "Codigo de vestimenta", type: "text", placeholder: "Ej: Rojo y verde" },
+                    { name: "fechaLimiteConfirmacion", label: "Confirmar antes de", type: "date" },
+                    { name: "mensaje", label: "Mensaje", type: "textarea", placeholder: "Deseo navideno especial" },
+                    { name: "instagram", label: "Instagram", type: "text", placeholder: "@usuario" },
+                    { name: "whatsapp", label: "WhatsApp", type: "text", placeholder: "+57 300 000 0000" }
+                ]
+            }
+        ];
+
+        // Inicializar cliente Supabase con credenciales de config.js (si existe)
+        const runtimeConfig = (typeof window !== 'undefined' && window.SUPABASE_CONFIG)
+            ? window.SUPABASE_CONFIG
+            : null;
+        const SUPABASE_URL = runtimeConfig && runtimeConfig.URL ? runtimeConfig.URL : "";
+        const SUPABASE_KEY = runtimeConfig && runtimeConfig.ANON_KEY ? runtimeConfig.ANON_KEY : "";
+        const hasSupabaseConfig = Boolean(SUPABASE_URL && SUPABASE_KEY && typeof supabase !== 'undefined');
+        const supabaseClient = hasSupabaseConfig
+            ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+            : null;
+
+        if (!hasSupabaseConfig) {
+            console.warn("Supabase no esta configurado. El estudio funcionara sin guardado de proyectos.");
+        }
+
+        let selectedTemplate = null;
+        let currentData = null;
+        let currentW4h1 = null;
+        let currentPrompt = null;
+        let currentProjectId = null;
+        let currentQrDataUrl = null;
+        const LOCAL_PROJECTS_KEY = "invitaia_local_projects";
+
+        function getLocalProjects() {
+            try {
+                const raw = localStorage.getItem(LOCAL_PROJECTS_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                return Array.isArray(parsed) ? parsed : [];
+            } catch (error) {
+                console.error("Error leyendo proyectos locales:", error);
+                return [];
+            }
+        }
+
+        function setLocalProjects(projects) {
+            localStorage.setItem(LOCAL_PROJECTS_KEY, JSON.stringify(projects));
+        }
+
+        function createLocalProject(template, data, w4h1, qrDataUrl) {
+            const localId = `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+            const projects = getLocalProjects();
+            projects.unshift({
+                id: localId,
+                event_type_slug: template.id,
+                event_type_name: template.name,
+                form_data: data,
+                w4h1,
+                qr_data_url: qrDataUrl || null,
+                created_at: new Date().toISOString(),
+                generated_images: []
+            });
+            setLocalProjects(projects);
+            return localId;
+        }
+
+        // Renderizar tarjetas de plantillas
+        function renderTemplates() {
+            const grid = document.getElementById('templates-grid');
+            grid.innerHTML = EVENT_TEMPLATES.map(template => `
+                <div class="template-card" data-id="${template.id}" onclick="selectTemplate('${template.id}')">
+                    <div class="template-icon">${template.icon}</div>
+                    <div>
+                        <h3>${template.name}</h3>
+                        <p>${template.description}</p>
+                    </div>
+                    <div class="template-indicator"></div>
+                </div>
+            `).join('');
+        }
+
+        // Seleccionar plantilla
+        function selectTemplate(id) {
+            selectedTemplate = EVENT_TEMPLATES.find(t => t.id === id);
+            
+            // Actualizar UI
+            document.querySelectorAll('.template-card').forEach(card => {
+                card.classList.toggle('selected', card.dataset.id === id);
+            });
+            
+            // Habilitar boton continuar
+            document.getElementById('continue-btn').disabled = false;
+        }
+
+        // Ir al formulario
+        function goToForm() {
+            if (!selectedTemplate) return;
+
+            const selectSection = document.getElementById('select-section');
+            const formSection = document.getElementById('form-section');
+
+            selectSection.classList.add('hidden');
+            formSection.classList.add('active');
+
+            // Mostrar nombre de la plantilla
+            document.getElementById('form-template-name').textContent = selectedTemplate.name;
+
+            // Generar campos del formulario
+            const form = document.getElementById('invitation-form');
+            let formHTML = '';
+            selectedTemplate.fields.forEach(field => {
+                formHTML += `
+                    <div class="form-group ${field.type === 'textarea' ? 'full-width' : ''}">
+                        <label>
+                            ${field.label}
+                            ${field.required ? '<span class="required">*</span>' : ''}
+                        </label>
+                `;
+                if (field.type === 'textarea') {
+                    formHTML += `<textarea name="${field.name}" ${field.required ? 'required' : ''} placeholder="${field.placeholder || ''}"></textarea>`;
+                } else {
+                    formHTML += `<input type="${field.type}" name="${field.name}" ${field.required ? 'required' : ''} placeholder="${field.placeholder || ''}">`;
+                }
+                formHTML += `</div>`;
+            });
+
+            // Agregar campos de personalización visual
+            formHTML += `
+                <div class="form-group">
+                    <label>Paleta de Colores</label>
+                    <select name="paleta">
+                        <option value="Dorado">Dorado</option>
+                        <option value="Azul">Azul</option>
+                        <option value="Rosa">Rosa</option>
+                        <option value="Verde">Verde</option>
+                        <option value="Blanco y negro">Blanco y negro</option>
+                        <option value="Pasteles">Pasteles</option>
+                        <option value="Elegante" selected>Elegante</option>
+                        <option value="Personalizada">Personalizada</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Estilo Visual</label>
+                    <select name="estilo">
+                        <option value="Elegante" selected>Elegante</option>
+                        <option value="Minimalista">Minimalista</option>
+                        <option value="Moderno">Moderno</option>
+                        <option value="Clásico">Clásico</option>
+                        <option value="Floral">Floral</option>
+                        <option value="Romántico">Romántico</option>
+                        <option value="Infantil">Infantil</option>
+                        <option value="Juvenil">Juvenil</option>
+                        <option value="Glamuroso">Glamuroso</option>
+                        <option value="Tropical">Tropical</option>
+                        <option value="Religioso">Religioso</option>
+                        <option value="Premium">Premium</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Tipografía</label>
+                    <select name="tipografia">
+                        <option value="Serif elegante">Serif elegante</option>
+                        <option value="Sans serif moderna">Sans serif moderna</option>
+                        <option value="Caligrafía" selected>Caligrafía</option>
+                        <option value="Manuscrita">Manuscrita</option>
+                        <option value="Clásica">Clásica</option>
+                    </select>
+                </div>
+            `;
+
+            formHTML += `
+                <div class="form-actions full-width" style="display: flex; justify-content: space-between; align-items: center; width: 100%; margin-top: 1.5rem;">
+                    <button type="button" class="action-btn" onclick="fillMockData()" style="padding: 0.75rem 1.5rem;">Cargar datos de prueba</button>
+                    <button type="submit" class="submit-btn">Siguiente: Diseñar Tarjeta -></button>
+                </div>
+            `;
+            form.innerHTML = formHTML;
+        }
+
+        // Volver a seleccion
+        function goToSelect() {
+            document.getElementById('form-section').classList.remove('active');
+            document.getElementById('select-section').classList.remove('hidden');
+        }
+
+        // Guardar la invitacion en Supabase
+        async function saveToSupabase(template, data, w4h1, promptText, qrDataUrl) {
+            if (!hasSupabaseConfig || !supabaseClient) {
+                return createLocalProject(template, data, w4h1, qrDataUrl);
+            }
+            try {
+                // 1. Guardar el proyecto
+                const { data: project, error: projectErr } = await supabaseClient
+                    .from("projects")
+                    .insert({
+                        event_type_slug: template.id,
+                        event_type_name: template.name,
+                        form_data: data,
+                        w4h1: w4h1
+                    })
+                    .select()
+                    .single();
+                if (projectErr) throw projectErr;
+
+                // 2. Guardar el prompt
+                const { error: promptErr } = await supabaseClient
+                    .from("generated_prompts")
+                    .insert({
+                        project_id: project.id,
+                        prompt_text: promptText,
+                        provider: "pollinations",
+                        model: localStorage.getItem("pollinations_selected_model") || "zimage"
+                    });
+                if (promptErr) throw promptErr;
+
+                // 3. Guardar el JSON W4H1
+                const { error: jsonErr } = await supabaseClient
+                    .from("generated_jsons")
+                    .insert({
+                        project_id: project.id,
+                        w4h1: w4h1
+                    });
+                if (jsonErr) throw jsonErr;
+
+                console.log("Proyecto guardado exitosamente en Supabase con ID:", project.id);
+                return project.id;
+            } catch (err) {
+                console.error("Error al guardar en Supabase:", err);
+                alert("Error al sincronizar con el backend: " + err.message);
+                return null;
+            }
+        }
+
+        // Enviar formulario
+        async function submitForm(event) {
+            event.preventDefault();
+            
+            const submitBtn = event.target.querySelector('.submit-btn');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.textContent = 'Guardando...';
+            }
+
+            const formData = new FormData(event.target);
+            const data = {};
+            formData.forEach((value, key) => {
+                data[key] = value;
+            });
+            
+            // Guardar datos globalmente
+            currentData = data;
+            
+            // Generar JSON W4H1
+            currentW4h1 = generateW4H1(selectedTemplate, data);
+            
+            // Generar prompt
+            isPromptManuallyEdited = false;
+            currentPrompt = generatePrompt(selectedTemplate, data);
+            console.log('Prompt generado a partir de datos de formulario:', currentPrompt);
+
+            // Guardar en Supabase backend
+            currentProjectId = await saveToSupabase(selectedTemplate, data, currentW4h1, currentPrompt, null);
+
+            // Mostrar seccion de resultados
+            document.getElementById('form-section').classList.remove('active');
+            document.getElementById('result-section').classList.add('active');
+            
+            // Rellenar controles del panel IA
+            document.getElementById('api-key-input').value = localStorage.getItem("pollinations_api_key") || "";
+            document.getElementById('model-select').value = localStorage.getItem("pollinations_selected_model") || "zimage";
+            document.getElementById('prompt-output').value = currentPrompt;
+            
+            // Resetear estado de vista previa / descarga
+            document.getElementById('card-placeholder-text').classList.remove('hidden');
+            document.getElementById('card-loading-container').classList.add('hidden');
+            document.getElementById('invitation-img').classList.add('hidden');
+            document.getElementById('download-btn').disabled = true;
+            document.getElementById('invitation-img').src = "";
+            
+            // Renderizar campos editables del panel derecho y el JSON W4H1
+            renderSidebarFields();
+            updateJsonW4h1Display();
+            
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Siguiente: Diseñar Tarjeta ->';
+            }
+
+            console.log('Datos del formulario:', data);
+            console.log('W4H1:', currentW4h1);
+            console.log('Prompt:', currentPrompt);
+        }
+
+        // Generar estructura W4H1
+        function generateW4H1(template, data) {
+            const social = {
+                instagram: data.instagram || "",
+                whatsapp: data.whatsapp || ""
+            };
+
+            const eventData = {
+                ...getWhoData(template, data),
+                ...social,
+                evento: template.name,
+                tema: data.tema || data.tipo || data.descripcion || "",
+                mensaje: data.mensaje || data.notas || "",
+                mesaRegalos: data.mesaRegalos || "",
+                cuentaRegalo: data.cuentaRegalo || "",
+                fecha: data.fecha || "",
+                hora: data.hora || "",
+                lugar: data.lugar || data.ceremonia || data.recepcion || data.lugarRecepcion || "",
+                direccion: data.direccion || "",
+                confirmarAntes: data.fechaLimiteConfirmacion || "",
+                codigoVestimenta: data.codigoVestimenta || data.dresscode || "",
+                colores: data.colores || "",
+                descripcion: data.descripcion || "",
+                form_data: {}
+            };
+
+            Object.keys(data).forEach(key => {
+                if (data[key] !== undefined && data[key] !== null && data[key] !== '') {
+                    eventData.form_data[key] = data[key];
+                }
+            });
+
+            return {
+                who: {
+                    ...getWhoData(template, data),
+                    ...social
+                },
+                what: {
+                    evento: template.name,
+                    tema: data.tema || data.tipo || data.descripcion || "",
+                    mensaje: data.mensaje || data.notas || "",
+                    mesaRegalos: data.mesaRegalos || "",
+                    cuentaRegalo: data.cuentaRegalo || ""
+                },
+                when: {
+                    fecha: data.fecha || "",
+                    hora: data.hora || "",
+                    confirmarAntes: data.fechaLimiteConfirmacion || ""
+                },
+                where: {
+                    lugar: data.lugar || "",
+                    direccion: data.direccion || "",
+                    ceremonia: data.ceremonia || "",
+                    recepcion: data.recepcion || "",
+                    lugarRecepcion: data.lugarRecepcion || ""
+                },
+                why: {
+                    motivo: data.mensaje || `Invitacion para ${template.name}`
+                },
+                how: {
+                    estilo: data.tema ? `Estilo ${data.tema}` : "Elegante",
+                    codigoVestimenta: data.codigoVestimenta || data.dresscode || "",
+                    colores: data.colores || "",
+                    descripcion: data.descripcion || ""
+                },
+                form_data: eventData.form_data
+            };
+        }
+
+        // Obtener datos especificos de "quien" segun la plantilla
+        function getWhoData(template, data) {
+            switch(template.id) {
+                case 'cumpleanos':
+                    return {
+                        celebrante: data.nombre || "",
+                        edad: data.edad || ""
+                    };
+                case 'matrimonio':
+                    return {
+                        novia: data.novia || "",
+                        novio: data.novio || ""
+                    };
+                case 'quince':
+                    return {
+                        quinceanera: data.nombre || ""
+                    };
+                case 'graduacion':
+                    return {
+                        graduado: data.nombre || "",
+                        titulo: data.titulo || "",
+                        institucion: data.institucion || ""
+                    };
+                case 'comunion':
+                    return {
+                        comulgante: data.nombre || "",
+                        parroquia: data.parroquia || ""
+                    };
+                case 'babyshower':
+                    return {
+                        mama: data.mama || "",
+                        papa: data.papa || "",
+                        bebe: data.bebe || "",
+                        genero: data.genero || ""
+                    };
+                case 'aniversario':
+                    return {
+                        protagonistas: data.personas || "",
+                        anios: data.anios || ""
+                    };
+                case 'fiesta':
+                    return {
+                        anfitrion: data.anfitrion || "",
+                        titulo: data.titulo || ""
+                    };
+                case 'bautizo':
+                    return {
+                        bebe: data.nombreBebe || "",
+                        padres: data.padres || "",
+                        padrinos: data.padrinos || ""
+                    };
+                case 'despedida':
+                    return {
+                        homenajeado: data.homenajeado || "",
+                        anfitrion: data.anfitrion || "",
+                        tipo: data.tipo || ""
+                    };
+                case 'corporativo':
+                    return {
+                        empresa: data.empresa || "",
+                        evento: data.titulo || "",
+                        ponente: data.ponente || ""
+                    };
+                case 'navidad':
+                    return {
+                        anfitrion: data.anfitrion || "",
+                        tipo: data.tipo || ""
+                    };
+                default:
+                    return {};
+            }
+        }
+
+        // Mapeo de plantillas especializadas de prompts según la categoría
+        const BASE_PROMPTS = {
+            cumpleanos: (data) => `A complete finished birthday invitation card as one unified graphic composition. Celebrating ${data.nombre || 'the birthday person'} turning ${data.edad || 'a special age'}. Event date: ${data.fecha || 'date'}, time: ${data.hora || 'time'}. Location: ${data.lugar || 'venue'}. Theme: ${data.tema || 'elegant celebration'}. Colors: ${data.colores || data.paleta || 'elegant palette'}. Dress code: ${data.codigoVestimenta || 'elegant attire'}. Special message: ${data.mensaje || data.notas || ''}. Contact: ${data.whatsapp || ''}. Style: ${data.estilo || 'Elegante'}. Typography: ${data.tipografia || 'Caligrafía'}. Professional editorial typography integrated into the artwork, cohesive visual hierarchy, text and imagery designed as one composition, finished print-ready invitation design, vertical 1024x1792 aspect ratio, 8k resolution.`,
+            
+            matrimonio: (data) => `A complete finished wedding invitation card as one unified graphic composition. Wedding of ${data.novia || 'the bride'} & ${data.novio || 'the groom'}. Ceremony date: ${data.fecha || 'date'}, time: ${data.hora || 'time'}. Ceremony location: ${data.ceremonia || 'venue'}. Reception: ${data.recepcion || 'venue'}. Parents: ${data.padres || 'families'}. Dress code: ${data.codigoVestimenta || 'formal attire'}. Gift registry: ${data.mesaRegalos || ''}. Special message: ${data.mensaje || ''}. Contact: ${data.whatsapp || ''}. Style: ${data.estilo || 'Romántico'}. Typography: ${data.tipografia || 'Caligrafía'}. Professional editorial typography integrated into the artwork, cohesive visual hierarchy, text and imagery designed as one composition, finished print-ready invitation design, vertical 1024x1792 aspect ratio, elegant gold foil details.`,
+            
+            quince: (data) => `A complete finished sweet 15 invitation card as one unified graphic composition. Celebrating the Quince Años of ${data.nombre || 'the celebrant'}. Event date: ${data.fecha || 'date'}, time: ${data.hora || 'time'}. Location: ${data.lugar || 'venue'}. Parents: ${data.padres || 'family'}. Theme: ${data.tema || 'royal glamorous'}. Colors: ${data.colores || data.paleta || 'elegant palette'}. Dress code: ${data.codigoVestimenta || 'gala attire'}. Court of honor: ${data.corteHonor || ''}. Contact: ${data.whatsapp || ''}. Style: ${data.estilo || 'Glamuroso'}. Typography: ${data.tipografia || 'Manuscrita'}. Professional editorial typography integrated into the artwork, cohesive visual hierarchy, text and imagery designed as one composition, finished print-ready invitation design, vertical 1024x1792 aspect ratio, majestic royal theme.`,
+            
+            graduacion: (data) => `A complete finished graduation invitation card as one unified graphic composition. Graduation of ${data.nombre || 'the graduate'}. Degree: ${data.titulo || 'degree'} from ${data.institucion || 'institution'}. Class of ${data.promocion || ''}. Event date: ${data.fecha || 'date'}, time: ${data.hora || 'time'}. Location: ${data.lugar || 'venue'}. Dress code: ${data.codigoVestimenta || 'formal attire'}. Special message: ${data.mensaje || ''}. Contact: ${data.whatsapp || ''}. Style: ${data.estilo || 'Moderno'}. Typography: ${data.tipografia || 'Serif elegante'}. Professional editorial typography integrated into the artwork, cohesive visual hierarchy, text and imagery designed as one composition, finished print-ready invitation design, vertical 1024x1792 aspect ratio, academic milestone theme.`,
+            
+            comunion: (data) => `A complete finished First Communion invitation card as one unified graphic composition. First Communion of ${data.nombre || 'the child'}. Parish: ${data.parroquia || 'church'}. Event date: ${data.fecha || 'date'}, time: ${data.hora || 'time'}. Reception location: ${data.lugarRecepcion || ''}. Parents: ${data.padres || 'family'}. Colors: ${data.colores || data.paleta || 'elegant palette'}. Contact: ${data.whatsapp || ''}. Style: ${data.estilo || 'Religioso'}. Typography: ${data.tipografia || 'Clásica'}. Professional editorial typography integrated into the artwork, cohesive visual hierarchy, text and imagery designed as one composition, finished print-ready invitation design, vertical 1024x1792 aspect ratio, sacred spiritual theme.`,
+            
+            babyshower: (data) => `A complete finished baby shower invitation card as one unified graphic composition. Baby shower for ${data.mama || 'the mother'}${data.papa ? ' & ' + data.papa : ''}. Baby name: ${data.bebe || 'baby'}. Gender: ${data.genero || 'surprise'}. Event date: ${data.fecha || 'date'}, time: ${data.hora || 'time'}. Location: ${data.lugar || 'venue'}. Theme: ${data.tema || 'tender cute'}. Colors: ${data.colores || data.paleta || 'pastel palette'}. Gift registry: ${data.mesaRegalos || ''}. Contact: ${data.whatsapp || ''}. Style: ${data.estilo || 'Infantil'}. Typography: ${data.tipografia || 'Manuscrita'}. Professional editorial typography integrated into the artwork, cohesive visual hierarchy, text and imagery designed as one composition, finished print-ready invitation design, vertical 1024x1792 aspect ratio, warm tender atmosphere.`,
+            
+            aniversario: (data) => `A complete finished anniversary invitation card as one unified graphic composition. Celebrating ${data.anios || 'years'} of love for ${data.personas || 'the couple'}. Event date: ${data.fecha || 'date'}, time: ${data.hora || 'time'}. Location: ${data.lugar || 'venue'}. Type: ${data.tipo || 'celebration'}. Dress code: ${data.codigoVestimenta || 'elegant attire'}. Special message: ${data.mensaje || ''}. Contact: ${data.whatsapp || ''}. Style: ${data.estilo || 'Clásico'}. Typography: ${data.tipografia || 'Serif elegante'}. Professional editorial typography integrated into the artwork, cohesive visual hierarchy, text and imagery designed as one composition, finished print-ready invitation design, vertical 1024x1792 aspect ratio, timeless elegant theme.`,
+            
+            fiesta: (data) => `A complete finished special event invitation card as one unified graphic composition. ${data.titulo || 'Special Event'} hosted by ${data.anfitrion || 'the host'}. Event date: ${data.fecha || 'date'}, time: ${data.hora || 'time'}. Location: ${data.lugar || 'venue'}. Theme: ${data.tema || 'celebration'}. Dress code: ${data.dresscode || 'elegant attire'}. Description: ${data.descripcion || ''}. Contact: ${data.whatsapp || ''}. Style: ${data.estilo || 'Premium'}. Typography: ${data.tipografia || 'Sans serif moderna'}. Professional editorial typography integrated into the artwork, cohesive visual hierarchy, text and imagery designed as one composition, finished print-ready invitation design, vertical 1024x1792 aspect ratio, exclusive premium look.`,
+            
+            bautizo: (data) => `A complete finished baptism invitation card as one unified graphic composition. Baptism of ${data.nombreBebe || 'the baby'}. Parish: ${data.parroquia || 'church'}. Event date: ${data.fecha || 'date'}, time: ${data.hora || 'time'}. Reception location: ${data.lugarRecepcion || ''}. Parents: ${data.padres || 'family'}. Godparents: ${data.padrinos || ''}. Dress code: ${data.codigoVestimenta || 'elegant attire'}. Special message: ${data.mensaje || ''}. Contact: ${data.whatsapp || ''}. Style: ${data.estilo || 'Religioso'}. Typography: ${data.tipografia || 'Caligrafía'}. Professional editorial typography integrated into the artwork, cohesive visual hierarchy, text and imagery designed as one composition, finished print-ready invitation design, vertical 1024x1792 aspect ratio, holy sacred theme.`,
+            
+            despedida: (data) => `A complete finished bachelor/bachelorette party invitation card as one unified graphic composition. Bachelor/Bachelorette party for ${data.homenajeado || 'the honoree'}. Type: ${data.tipo || 'celebration'}. Event date: ${data.fecha || 'date'}, time: ${data.hora || 'time'}. Location: ${data.lugar || 'venue'}. Host: ${data.anfitrion || 'host'}. Theme: ${data.tema || 'fun celebration'}. Dress code: ${data.dresscode || 'elegant attire'}. Special notes: ${data.notas || ''}. Contact: ${data.whatsapp || ''}. Style: ${data.estilo || 'Juvenil'}. Typography: ${data.tipografia || 'Manuscrita'}. Professional editorial typography integrated into the artwork, cohesive visual hierarchy, text and imagery designed as one composition, finished print-ready invitation design, vertical 1024x1792 aspect ratio, vibrant modern theme.`,
+            
+            corporativo: (data) => `A complete finished corporate event invitation card as one unified graphic composition. ${data.titulo || 'Corporate Event'} by ${data.empresa || 'company'}. Event date: ${data.fecha || 'date'}, time: ${data.hora || 'time'}. Location: ${data.lugar || 'venue'}. Address: ${data.direccion || ''}. Speaker: ${data.ponente || ''}. Event type: ${data.tipo || 'conference'}. Description: ${data.descripcion || ''}. Contact: ${data.whatsapp || ''}. Style: ${data.estilo || 'Minimalista'}. Typography: ${data.tipografia || 'Sans serif moderna'}. Professional editorial typography integrated into the artwork, cohesive visual hierarchy, text and imagery designed as one composition, finished print-ready invitation design, vertical 1024x1792 aspect ratio, clean professional theme.`,
+            
+            navidad: (data) => `A complete finished Christmas dinner invitation card as one unified graphic composition. Christmas dinner hosted by ${data.anfitrion || 'the host'}. Event date: ${data.fecha || 'date'}, time: ${data.hora || 'time'}. Location: ${data.lugar || 'venue'}. Address: ${data.direccion || ''}. Type: ${data.tipo || 'celebration'}. Menu highlights: ${data.menu || ''}. Dress code: ${data.codigoVestimenta || 'festive attire'}. Special message: ${data.mensaje || ''}. Contact: ${data.whatsapp || ''}. Style: ${data.estilo || 'Floral'}. Typography: ${data.tipografia || 'Caligrafía'}. Professional editorial typography integrated into the artwork, cohesive visual hierarchy, text and imagery designed as one composition, finished print-ready invitation design, vertical 1024x1792 aspect ratio, warm festive holiday theme.`
+        };
+
+        // Generar título descriptivo del proyecto para guardado de archivos
+        function getProjectTitle(template, data) {
+            if (!data) return template.name;
+            switch(template.id) {
+                case 'cumpleanos':
+                    return data.nombre || 'Cumpleaños';
+                case 'matrimonio':
+                    return `${data.novia || 'Novia'} y ${data.novio || 'Novio'}`;
+                case 'quince':
+                    return data.nombre || 'Quince';
+                case 'graduacion':
+                    return data.nombre || 'Graduación';
+                case 'comunion':
+                    return data.nombre || 'Comunión';
+                case 'babyshower':
+                    return data.mama || 'Baby Shower';
+                case 'aniversario':
+                    return data.personas || 'Aniversario';
+                case 'fiesta':
+                    return data.titulo || 'Fiesta';
+                case 'bautizo':
+                    return data.nombreBebe || 'Bautizo';
+                case 'despedida':
+                    return data.homenajeado || 'Despedida';
+                case 'corporativo':
+                    return data.empresa || 'Corporativo';
+                case 'navidad':
+                    return data.anfitrion || 'Navidad';
+                default:
+                    return template.name;
+            }
+        }
+
+        // Generar prompt para IA
+        function generatePrompt(template, data) {
+            const formData = data && data.form_data ? data.form_data : data || {};
+            const baseGenerator = BASE_PROMPTS[template.id] || ((d) => `Complete finished invitation card for ${template.name}.`);
+            let promptText = baseGenerator(formData);
+
+            return promptText;
+        }
+
+        // --- MOCK DATA PARA MODO DESARROLLO ---
+        const MOCK_DATA = {
+            cumpleanos: {
+                nombre: "Sofía Herrera",
+                edad: "15",
+                fecha: "2026-10-15",
+                hora: "18:00",
+                lugar: "Salón Bellavista",
+                direccion: "Calle 100 # 15-30, Bogotá",
+                anfitrion: "Familia Herrera",
+                fechaLimiteConfirmacion: "2026-10-01",
+                tema: "Neon Party",
+                colores: "Rosa y plata",
+                codigoVestimenta: "Casual elegante",
+                notas: "Trae tu mejor outfit neon",
+                instagram: "@sofiah",
+                whatsapp: "+573000000000",
+                paleta: "Rosa",
+                estilo: "Juvenil",
+                tipografia: "Manuscrita"
+            },
+            matrimonio: {
+                novia: "Ana María",
+                novio: "Carlos Julio",
+                fecha: "2026-12-12",
+                hora: "16:00",
+                ceremonia: "Catedral Primada de Bogotá",
+                recepcion: "Hacienda El Rosal",
+                padres: "Juan Pérez y Clara Gómez",
+                fechaLimiteConfirmacion: "2026-11-15",
+                codigoVestimenta: "Formal de etiqueta",
+                mesaRegalos: "Mesa de Bodas Falabella",
+                cuentaRegalo: "Ahorros Bancolombia #123-456789-01",
+                mensaje: "El amor es paciente, es servicial...",
+                instagram: "@anaycarlos_boda",
+                whatsapp: "+573100000000",
+                paleta: "Dorado",
+                estilo: "Romántico",
+                tipografia: "Caligrafía"
+            },
+            quince: {
+                nombre: "Valerie Valentina",
+                fecha: "2026-11-20",
+                hora: "19:00",
+                lugar: "Club Campestre",
+                padres: "Sr. y Sra. Gómez",
+                fechaLimiteConfirmacion: "2026-11-05",
+                tema: "Noche de Estrellas",
+                colores: "Azul medianoche y dorado",
+                codigoVestimenta: "Gala / Vestido de noche",
+                corteHonor: "15 Parejas de honor",
+                instagram: "@valerieg",
+                whatsapp: "+573200000000",
+                paleta: "Dorado",
+                estilo: "Glamuroso",
+                tipografia: "Manuscrita"
+            },
+            graduacion: {
+                nombre: "Juan David Herrera",
+                titulo: "Ingeniero de Sistemas",
+                institucion: "Universidad Nacional de Colombia",
+                fecha: "2026-09-30",
+                hora: "10:00",
+                lugar: "Auditorio León de Greiff",
+                promocion: "Promoción 2026-II",
+                fechaLimiteConfirmacion: "2026-09-15",
+                codigoVestimenta: "Formal / Traje de cóctel",
+                mensaje: "El futuro pertenece a quienes creen en la belleza de sus sueños.",
+                instagram: "@juand_dev",
+                whatsapp: "+573150000000",
+                paleta: "Azul",
+                estilo: "Moderno",
+                tipografia: "Serif elegante"
+            },
+            comunion: {
+                nombre: "Mateo Herrera Morales",
+                parroquia: "Parroquia San Juan Bautista",
+                fecha: "2026-05-17",
+                hora: "11:00",
+                lugarRecepcion: "Club Los Lagartos",
+                padres: "Edgar Herrera y Camila Morales",
+                fechaLimiteConfirmacion: "2026-05-01",
+                colores: "Blanco y dorado",
+                instagram: "@mateo_comunion",
+                whatsapp: "+573020000000",
+                paleta: "Blanco y negro",
+                estilo: "Religioso",
+                tipografia: "Clásica"
+            },
+            babyshower: {
+                mama: "Camila Morales",
+                papa: "Edgar Herrera",
+                bebe: "Thiago",
+                genero: "Niño",
+                fecha: "2026-07-12",
+                hora: "15:00",
+                lugar: "Casa de los abuelos",
+                fechaLimiteConfirmacion: "2026-07-01",
+                tema: "Safari Tropical",
+                colores: "Verde oliva y beige",
+                mesaRegalos: "Baby List #456",
+                instagram: "@camila_morales",
+                whatsapp: "+573001234567",
+                paleta: "Verde",
+                estilo: "Infantil",
+                tipografia: "Manuscrita"
+            },
+            aniversario: {
+                personas: "Edgar & Camila",
+                anios: "10",
+                fecha: "2026-08-25",
+                hora: "20:00",
+                lugar: "Restaurante Criterión",
+                tipo: "Bodas de Aluminio",
+                fechaLimiteConfirmacion: "2026-08-15",
+                codigoVestimenta: "Cóctel elegante",
+                mensaje: "Diez años de risas, amor y crecimiento juntos.",
+                instagram: "@edgar_y_camila",
+                whatsapp: "+573059876543",
+                paleta: "Dorado",
+                estilo: "Elegante",
+                tipografia: "Serif elegante"
+            },
+            fiesta: {
+                titulo: "Fiesta de Fin de Año",
+                anfitrion: "Comunidad de Profesores",
+                fecha: "2026-12-18",
+                hora: "21:00",
+                lugar: "Salón Cristal",
+                fechaLimiteConfirmacion: "2026-12-10",
+                tema: "Gran Gatsby",
+                dresscode: "Black Tie / Años 20",
+                descripcion: "Una noche inolvidable para celebrar los logros de este gran año.",
+                instagram: "@profesores_ia",
+                whatsapp: "+573111111111",
+                paleta: "Elegante",
+                estilo: "Premium",
+                tipografia: "Sans serif moderna"
+            },
+            bautizo: {
+                nombreBebe: "Emma Valentina",
+                fecha: "2026-09-06",
+                hora: "10:30",
+                parroquia: "Iglesia de la Porciúncula",
+                lugarRecepcion: "Salón Quinta Mutis",
+                padres: "Lucía Méndez y Andrés Castro",
+                padrinos: "Patricia Castro y Alberto Méndez",
+                fechaLimiteConfirmacion: "2026-08-25",
+                codigoVestimenta: "Blanco o tonos pastel",
+                mensaje: "Hoy inicias tu camino de fe, rodeada de amor y luz.",
+                instagram: "@emma_bautizo",
+                whatsapp: "+573041234567",
+                paleta: "Pasteles",
+                estilo: "Religioso",
+                tipografia: "Caligrafía"
+            },
+            despedida: {
+                homenajeado: "Sebastián Arenas",
+                tipo: "Soltero",
+                fecha: "2026-10-31",
+                hora: "20:00",
+                lugar: "Bar La Chula",
+                anfitrion: "Daniel Rincón",
+                dresscode: "Informal elegante",
+                tema: "Halloween Soltero",
+                fechaLimiteConfirmacion: "2026-10-20",
+                notas: "Cuota de ingreso incluida en la confirmación",
+                instagram: "@sebas_bachelor",
+                whatsapp: "+573187654321",
+                paleta: "Blanco y negro",
+                estilo: "Juvenil",
+                tipografia: "Manuscrita"
+            },
+            corporativo: {
+                empresa: "TechInnovate S.A.",
+                titulo: "Cumbre de Inteligencia Artificial 2026",
+                fecha: "2026-11-18",
+                hora: "09:00",
+                lugar: "Centro de Convenciones Ágora",
+                direccion: "Av. Calle 24 # 38-47",
+                ponente: "Dr. Andrew Ng",
+                tipo: "Seminario / Networking",
+                fechaLimiteConfirmacion: "2026-11-10",
+                descripcion: "Explorando el futuro del desarrollo agéntico y los modelos fundacionales.",
+                instagram: "@techinnovate_ai",
+                whatsapp: "+573121234567",
+                paleta: "Azul",
+                estilo: "Minimalista",
+                tipografia: "Sans serif moderna"
+            },
+            navidad: {
+                anfitrion: "Grupo Herrera Morales",
+                fecha: "2026-12-24",
+                hora: "19:30",
+                lugar: "Casa Campestre Suba",
+                direccion: "Kilómetro 3 Vía Cota",
+                tipo: "Familiar y amigos",
+                menu: "Pavo asado, ensalada de manzana y buñuelos tradicionales",
+                codigoVestimenta: "Suéter navideño o casual elegante",
+                fechaLimiteConfirmacion: "2026-12-15",
+                mensaje: "Que la luz de la Navidad llene nuestros hogares de paz y amor.",
+                instagram: "@familia_hm",
+                whatsapp: "+573199876543",
+                paleta: "Verde",
+                estilo: "Floral",
+                tipografia: "Caligrafía"
+            }
+        };
+
+        function fillMockData() {
+            if (!selectedTemplate) return;
+            const mock = MOCK_DATA[selectedTemplate.id];
+            if (!mock) return;
+            
+            const form = document.getElementById('invitation-form');
+            Object.keys(mock).forEach(key => {
+                const input = form.querySelector(`[name="${key}"]`);
+                if (input) {
+                    input.value = mock[key];
+                }
+            });
+        }
+
+        // --- CAMPOS EDITABLES DEL PANEL DERECHO (segun la plantilla elegida) ---
+        function escapeAttr(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/"/g, '&quot;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+
+        const VISUAL_FIELD_OPTIONS = {
+            paleta: ["Dorado", "Azul", "Rosa", "Verde", "Blanco y negro", "Pasteles", "Elegante", "Personalizada"],
+            estilo: ["Elegante", "Minimalista", "Moderno", "Clásico", "Floral", "Romántico", "Infantil", "Juvenil", "Glamuroso", "Tropical", "Religioso", "Premium"],
+            tipografia: ["Serif elegante", "Sans serif moderna", "Caligrafía", "Manuscrita", "Clásica"]
+        };
+
+        function buildSelectFieldHTML(name, label, options, selectedVal) {
+            const opts = options.map(o => `<option value="${escapeAttr(o)}" ${o === selectedVal ? 'selected' : ''}>${escapeAttr(o)}</option>`).join('');
+            return `<div class="form-group">
+                        <label>${escapeAttr(label)}</label>
+                        <select data-field="${name}" onchange="updateSidebarField('${name}', this.value)">${opts}</select>
+                    </div>`;
+        }
+
+        // Genera los campos de texto del panel derecho segun la plantilla activa,
+        // precargados con los datos actuales y editables en caliente.
+        function renderSidebarFields() {
+            const container = document.getElementById('sidebar-fields-container');
+            if (!container || !selectedTemplate) return;
+            const data = currentData || {};
+
+            let html = '';
+            selectedTemplate.fields.forEach(field => {
+                const val = data[field.name] || '';
+                if (field.type === 'textarea') {
+                    html += `<div class="form-group">
+                                <label>${escapeAttr(field.label)}</label>
+                                <textarea data-field="${field.name}" oninput="updateSidebarField('${field.name}', this.value)">${escapeAttr(val)}</textarea>
+                            </div>`;
+                } else {
+                    html += `<div class="form-group">
+                                <label>${escapeAttr(field.label)}</label>
+                                <input type="${field.type}" data-field="${field.name}" value="${escapeAttr(val)}" oninput="updateSidebarField('${field.name}', this.value)" />
+                            </div>`;
+                }
+            });
+
+            html += buildSelectFieldHTML('paleta', 'Paleta de Colores', VISUAL_FIELD_OPTIONS.paleta, data.paleta || 'Elegante');
+            html += buildSelectFieldHTML('estilo', 'Estilo Visual', VISUAL_FIELD_OPTIONS.estilo, data.estilo || 'Elegante');
+            html += buildSelectFieldHTML('tipografia', 'Tipografía', VISUAL_FIELD_OPTIONS.tipografia, data.tipografia || 'Caligrafía');
+
+            container.innerHTML = html;
+        }
+
+        // Refleja el JSON W4H1 vigente en el panel derecho.
+        function updateJsonW4h1Display() {
+            const el = document.getElementById('json-w4h1-output');
+            if (el) el.textContent = currentW4h1 ? JSON.stringify(currentW4h1, null, 2) : '';
+        }
+
+        // Se dispara al editar cualquier campo del panel derecho: actualiza los
+        // datos vigentes, regenera JSON/prompt. Nota: Ya no necesitamos redibujar
+        // superposición porque la IA genera la invitación completa.
+        function updateSidebarField(name, value) {
+            if (!currentData || !selectedTemplate) return;
+            currentData[name] = value;
+
+            currentW4h1 = generateW4H1(selectedTemplate, currentData);
+            updateJsonW4h1Display();
+
+            if (!isPromptManuallyEdited) {
+                currentPrompt = generatePrompt(selectedTemplate, currentData);
+                const promptArea = document.getElementById('prompt-output');
+                if (promptArea) promptArea.value = currentPrompt;
+            }
+        }
+
+        // --- SISTEMA DE GESTIÓN DE PROMPTS ---
+        let isPromptManuallyEdited = false;
+
+        function onPromptInput() {
+            isPromptManuallyEdited = true;
+            currentPrompt = document.getElementById('prompt-output').value;
+        }
+
+        function restorePrompt() {
+            if (!selectedTemplate || !currentData) return;
+            isPromptManuallyEdited = false;
+            currentPrompt = generatePrompt(selectedTemplate, currentData);
+            document.getElementById('prompt-output').value = currentPrompt;
+            alert("System Prompt restablecido a partir de los datos del formulario.");
+        }
+
+        // --- GESTIÓN DE API KEY Y MODELOS ---
+        function onApiKeyInput() {
+            // El usuario ingresa la clave
+        }
+
+        function saveApiKey() {
+            const val = document.getElementById('api-key-input').value.trim();
+            if (!val) {
+                alert("Por favor, introduce una API Key válida.");
+                return;
+            }
+            localStorage.setItem("pollinations_api_key", val);
+            alert("API Key de Pollinations guardada localmente.");
+        }
+
+        function deleteApiKey() {
+            localStorage.removeItem("pollinations_api_key");
+            document.getElementById('api-key-input').value = "";
+            alert("API Key eliminada del almacenamiento local.");
+        }
+
+        function saveSelectedModel() {
+            const model = document.getElementById('model-select').value;
+            localStorage.setItem("pollinations_selected_model", model);
+        }
+
+        // --- ABSTRACCIÓN DE PROVEEDORES DE IMÁGENES (ImageProvider) ---
+        class ImageProvider {
+            async generate(prompt, model, apiKey) {
+                throw new Error("El método generate debe ser implementado.");
+            }
+        }
+
+        class PollinationsProvider extends ImageProvider {
+            async generate(prompt, model, apiKey) {
+                if (!apiKey) {
+                    throw new Error("key inexistente");
+                }
+                
+                const url = "https://gen.pollinations.ai/v1/images/generations";
+                const headers = {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${apiKey}`
+                };
+                const body = {
+                    prompt: prompt,
+                    model: model,
+                    width: 1024,
+                    height: 1792,
+                    response_format: "b64_json"
+                };
+                
+                const response = await fetch(url, {
+                    method: "POST",
+                    headers: headers,
+                    body: JSON.stringify(body)
+                });
+                
+                if (!response.ok) {
+                    const errText = await response.text();
+                    throw new Error(`HTTP ${response.status}: ${errText || response.statusText}`);
+                }
+                
+                const data = await response.json();
+                if (data && data.data && data.data[0]) {
+                    if (data.data[0].b64_json) {
+                        return `data:image/png;base64,${data.data[0].b64_json}`;
+                    } else if (data.data[0].url) {
+                        return data.data[0].url;
+                    }
+                }
+                throw new Error("Respuesta inválida del servidor");
+            }
+        }
+
+        // --- CONTROLADOR DE GENERACIÓN DE IMAGEN ---
+        async function generateInvitationCard() {
+            const btn = document.getElementById('generate-card-btn');
+            const placeholder = document.getElementById('card-placeholder-text');
+            const loading = document.getElementById('card-loading-container');
+            const img = document.getElementById('invitation-img');
+            const downloadBtn = document.getElementById('download-btn');
+            
+            const apiKey = localStorage.getItem("pollinations_api_key") || "";
+            const model = document.getElementById('model-select').value;
+            const prompt = document.getElementById('prompt-output').value.trim();
+
+            if (!apiKey) {
+                handleApiError(new Error("key inexistente"));
+                return;
+            }
+
+            // Deshabilitar UI
+            btn.disabled = true;
+            btn.textContent = "Generando...";
+            placeholder.classList.add('hidden');
+            img.classList.add('hidden');
+            loading.classList.remove('hidden');
+            downloadBtn.disabled = true;
+
+            try {
+                const provider = new PollinationsProvider();
+                const resultUrl = await provider.generate(prompt, model, apiKey);
+                
+                img.src = resultUrl;
+                img.onload = async function() {
+                    // La IA genera la invitación completa, no necesitamos superposición
+                    loading.classList.add('hidden');
+                    img.classList.remove('hidden');
+                    btn.disabled = false;
+                    btn.textContent = "Generar Tarjeta";
+                    downloadBtn.disabled = false;
+                    
+                    if (currentProjectId) {
+                        await saveImageToProject(currentProjectId, resultUrl);
+                    }
+                };
+                
+                img.onerror = function() {
+                    throw new Error("imagen corrupta");
+                };
+
+            } catch (error) {
+                handleApiError(error);
+                
+                loading.classList.add('hidden');
+                placeholder.classList.remove('hidden');
+                btn.disabled = false;
+                btn.textContent = "Generar Tarjeta";
+                downloadBtn.disabled = true;
+            }
+        }
+
+        async function saveImageToProject(projectId, imageUrl) {
+            if (!hasSupabaseConfig || !supabaseClient) {
+                const projects = getLocalProjects();
+                const idx = projects.findIndex(p => p.id === projectId);
+                if (idx !== -1) {
+                    projects[idx].generated_images = [{ url: imageUrl }];
+                    setLocalProjects(projects);
+                }
+                return;
+            }
+            try {
+                const { error } = await supabaseClient
+                    .from("generated_images")
+                    .insert({
+                        project_id: projectId,
+                        url: imageUrl
+                    });
+                if (error) throw error;
+                console.log("Imagen guardada en base de datos de Supabase.");
+            } catch (err) {
+                console.error("Error al guardar imagen en base de datos:", err);
+            }
+        }
+
+        // --- MANEJO ROBUSTO DE ERRORES ---
+        function handleApiError(error) {
+            console.error("API Generation Error:", error);
+            const msg = error.message || "";
+            
+            if (msg.includes("401") || msg.toLowerCase().includes("unauthorized") || msg.toLowerCase().includes("invalid api key")) {
+                alert("La API Key ingresada no es válida. Por favor, verifícala en la barra lateral de configuración e intenta nuevamente.");
+            } else if (msg.includes("403")) {
+                alert("Acceso denegado. No tienes permisos para usar este modelo o la API Key no está autorizada.");
+            } else if (msg.includes("429")) {
+                alert("Has excedido el límite de solicitudes. Por favor, espera un momento antes de volver a intentarlo.");
+            } else if (msg.includes("500")) {
+                alert("Ocurrió un error en los servidores de Pollinations. Inténtalo de nuevo más tarde.");
+            } else if (msg.toLowerCase().includes("failed to fetch") || msg.toLowerCase().includes("network") || msg.toLowerCase().includes("ausencia de conexión")) {
+                alert("No se pudo conectar a Internet. Verifica tu conexión de red.");
+            } else if (msg.toLowerCase().includes("timeout")) {
+                alert("La solicitud tardó demasiado tiempo en responder. Por favor, inténtalo de nuevo.");
+            } else if (msg.toLowerCase().includes("key inexistente")) {
+                alert("Por favor, introduce tu API Key de Pollinations en la barra lateral de configuración antes de generar la tarjeta.");
+            } else if (msg.toLowerCase().includes("imagen corrupta")) {
+                alert("La imagen recibida del servidor de IA está corrupta o no se pudo cargar. Por favor, inténtalo de nuevo.");
+            } else {
+                alert(`No fue posible generar la tarjeta. Verifica tu API Key o inténtalo nuevamente. (Detalle: ${msg || "Error desconocido"})`);
+            }
+        }
+
+        // --- COMPOSICIÓN Y RENDERIZADO EN CANVAS ---
+        // La función drawCanvasOverlay() ha sido eliminada porque ahora la IA genera
+        // la invitación completa como una única composición gráfica, sin necesidad de
+        // superponer texto HTML/CSS sobre un background.
+
+        // --- ACCIÓN DE DESCARGA DE IMAGEN GENERADA ---
+        function downloadCardPNG() {
+            const img = document.getElementById('invitation-img');
+            if (!img || img.classList.contains('hidden') || !img.src || img.src === "") {
+                alert("No hay ninguna tarjeta generada para descargar.");
+                return;
+            }
+            
+            let filename = 'invitacion';
+            if (selectedTemplate && currentData) {
+                const titleVal = getProjectTitle(selectedTemplate, currentData);
+                const slug = titleVal.toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+                filename = `invitacion_${selectedTemplate.id}_${slug}`;
+            }
+            
+            const link = document.createElement('a');
+            link.download = `${filename}.png`;
+            link.href = img.src;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // Navegar a la vista principal (Studio)
+        function goToStudio(event) {
+            if (event) event.preventDefault();
+            
+            // Ocultar seccion de proyectos
+            document.getElementById('projects-section').classList.remove('active');
+            
+            // Mostrar selector principal
+            const selectSection = document.getElementById('select-section');
+            const formSection = document.getElementById('form-section');
+            const resultSection = document.getElementById('result-section');
+            
+            selectSection.classList.remove('hidden');
+            formSection.classList.remove('active');
+            resultSection.classList.remove('active');
+            
+            // Actualizar menu activo
+            document.getElementById('nav-studio').classList.add('active');
+            document.getElementById('nav-projects').classList.remove('active');
+        }
+
+        // Mostrar seccion de proyectos
+        async function showProjects(event) {
+            if (event) event.preventDefault();
+
+            // Actualizar menu activo
+            document.getElementById('nav-studio').classList.remove('active');
+            document.getElementById('nav-projects').classList.add('active');
+            
+            // Ocultar otras secciones
+            document.getElementById('select-section').classList.add('hidden');
+            document.getElementById('form-section').classList.remove('active');
+            document.getElementById('result-section').classList.remove('active');
+            
+            // Mostrar seccion de proyectos
+            document.getElementById('projects-section').classList.add('active');
+            
+            // Cargar proyectos desde backend o local
+            await loadProjectsFromSupabase();
+        }
+
+        // Consultar y renderizar proyectos desde Supabase
+        async function loadProjectsFromSupabase() {
+            const loadingDiv = document.getElementById('projects-loading');
+            const emptyDiv = document.getElementById('projects-empty');
+            const gridDiv = document.getElementById('projects-grid');
+
+            loadingDiv.classList.remove('hidden');
+            emptyDiv.classList.add('hidden');
+            gridDiv.innerHTML = '';
+
+            try {
+                let projects = [];
+                if (!hasSupabaseConfig || !supabaseClient) {
+                    projects = getLocalProjects();
+                } else {
+                    const { data, error } = await supabaseClient
+                        .from("projects")
+                        .select("*, generated_images(url)")
+                        .order("created_at", { ascending: false });
+                    if (error) throw error;
+                    projects = data || [];
+                }
+                
+                loadingDiv.classList.add('hidden');
+                
+                if (!projects || projects.length === 0) {
+                    emptyDiv.classList.remove('hidden');
+                    return;
+                }
+                
+                let gridHTML = '';
+                projects.forEach(p => {
+                    const template = EVENT_TEMPLATES.find(t => t.id === p.event_type_slug);
+                    const icon = template ? template.icon : '*';
+                    
+                    let title = p.event_type_name;
+                    if (p.form_data) {
+                        title = p.form_data.nombre || 
+                                p.form_data.nombreBebe ||
+                                p.form_data.homenajeado ||
+                                p.form_data.empresa ||
+                                p.form_data.novia || 
+                                p.form_data.graduado || 
+                                p.form_data.titulo || 
+                                p.form_data.personas || 
+                                p.form_data.mama || 
+                                p.event_type_name;
+                    }
+                    
+                    const coverUrl = p.generated_images && p.generated_images.length > 0
+                        ? p.generated_images[0].url
+                        : null;
+
+                    // Gradientes elegantes segun tipo de evento
+                    const getGradient = (eventSlug) => {
+                        const gradients = {
+                            cumpleanos: 'linear-gradient(135deg, #FF6B6B 0%, #FFE66D 100%)',
+                            matrimonio: 'linear-gradient(135deg, #D4AF37 0%, #F7E7CE 100%)',
+                            quince: 'linear-gradient(135deg, #E91E63 0%, #9C27B0 100%)',
+                            graduacion: 'linear-gradient(135deg, #2196F3 0%, #00BCD4 100%)',
+                            comunion: 'linear-gradient(135deg, #8BC34A 0%, #CDDC39 100%)',
+                            babyshower: 'linear-gradient(135deg, #FFB6C1 0%, #87CEEB 100%)',
+                            aniversario: 'linear-gradient(135deg, #D4AF37 0%, #B8860B 100%)',
+                            fiesta: 'linear-gradient(135deg, #FF5722 0%, #FF9800 100%)',
+                            bautizo: 'linear-gradient(135deg, #A7D8F0 0%, #D7F3FF 100%)',
+                            despedida: 'linear-gradient(135deg, #FF5FA2 0%, #7B61FF 100%)',
+                            corporativo: 'linear-gradient(135deg, #1F2937 0%, #0EA5E9 100%)',
+                            navidad: 'linear-gradient(135deg, #0F9D58 0%, #D93025 100%)'
+                        };
+                        return gradients[eventSlug] || 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)';
+                    };
+
+                    const coverHTML = coverUrl
+                        ? `<img src="${coverUrl}" alt="${title}" style="width:100%; height:10rem; object-fit:cover; border-radius:0.75rem 0.75rem 0 0;" />`
+                        : `<div style="height:10rem; width:100%; background:${getGradient(p.event_type_slug)}; display:flex; align-items:center; justify-content:center; font-size:3rem; border-radius:0.75rem 0.75rem 0 0; position:relative; overflow:hidden;">
+                                <div style="position:absolute; inset:0; background:rgba(255,255,255,0.1); backdrop-filter:blur(2px);"></div>
+                                <span style="position:relative; z-index:1; filter:drop-shadow(0 4px 6px rgba(0,0,0,0.1));">${icon}</span>
+                           </div>`;
+                        
+                    const dateStr = new Date(p.created_at).toLocaleString();
+                    
+                    gridHTML += `
+                        <div class="template-card" style="padding:0; overflow:hidden; gap:0; cursor:default;" data-id="${p.id}">
+                            ${coverHTML}
+                            <div style="padding:1.5rem; display:flex; flex-direction:column; gap:0.5rem; width:100%;">
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <span style="font-size:1.5rem;">${icon}</span>
+                                    <span style="font-size:0.65rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--gold); font-weight:600;">${p.event_type_name}</span>
+                                </div>
+                                <h3 style="font-size:1.15rem; font-weight:600; margin-top:0.25rem;">${title}</h3>
+                                <span style="font-size:0.7rem; color:var(--muted-foreground);">${dateStr}</span>
+                                
+                                <div style="display:flex; gap:0.5rem; margin-top:1rem; width:100%;">
+                                    <button class="action-btn primary" style="flex:1; padding:0.4rem 0.8rem; font-size:0.8rem;" onclick="viewProject('${p.id}')">Ver</button>
+                                    <button class="action-btn" style="padding:0.4rem 0.8rem; font-size:0.8rem;" onclick="duplicateProjectInDB('${p.id}')">Duplicar</button>
+                                    <button class="action-btn" style="padding:0.4rem 0.8rem; font-size:0.8rem; color:var(--destructive);" onclick="deleteProjectFromDB('${p.id}')">Eliminar</button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+                gridDiv.innerHTML = gridHTML;
+            } catch (err) {
+                console.error("Error al cargar proyectos de Supabase:", err);
+                loadingDiv.classList.add('hidden');
+                gridDiv.innerHTML = `<div style="color:var(--destructive); text-align:center; padding:2rem;">No se pudieron cargar los proyectos: ${err.message}</div>`;
+            }
+        }
+
+        // Cargar un proyecto seleccionado en la pantalla de resultados
+        async function viewProject(id) {
+            try {
+                let project;
+                if (!hasSupabaseConfig || !supabaseClient) {
+                    project = getLocalProjects().find((p) => p.id === id);
+                    if (!project) throw new Error("Proyecto local no encontrado");
+                } else {
+                    const { data, error } = await supabaseClient
+                        .from("projects")
+                        .select("*, generated_images(url)")
+                        .eq("id", id)
+                        .single();
+                    if (error) throw error;
+                    project = data;
+                }
+                
+                selectedTemplate = EVENT_TEMPLATES.find(t => t.id === project.event_type_slug);
+                if (!selectedTemplate) throw new Error("Plantilla no encontrada");
+                
+                currentData = project.form_data;
+                currentW4h1 = project.w4h1;
+                isPromptManuallyEdited = false;
+                currentPrompt = generatePrompt(selectedTemplate, currentData);
+                currentProjectId = project.id;
+                
+                // Transición de vistas
+                document.getElementById('projects-section').classList.remove('active');
+                document.getElementById('result-section').classList.add('active');
+                
+                // Rellenar controles del panel IA
+                document.getElementById('api-key-input').value = localStorage.getItem("pollinations_api_key") || "";
+                document.getElementById('model-select').value = localStorage.getItem("pollinations_selected_model") || "zimage";
+                document.getElementById('prompt-output').value = currentPrompt;
+                renderSidebarFields();
+                updateJsonW4h1Display();
+                
+                // Resetear estado de vista previa / descarga
+                const placeholder = document.getElementById('card-placeholder-text');
+                const loading = document.getElementById('card-loading-container');
+                const img = document.getElementById('invitation-img');
+                const downloadBtn = document.getElementById('download-btn');
+                
+                placeholder.classList.add('hidden');
+                loading.classList.add('hidden');
+                img.classList.add('hidden');
+                downloadBtn.disabled = true;
+                
+                let imageUrl = "";
+                if (project.generated_images && project.generated_images.length > 0) {
+                    imageUrl = project.generated_images[0].url;
+                }
+                
+                if (imageUrl) {
+                    // Mostrar cargando mientras se lee la imagen
+                    loading.classList.remove('hidden');
+                    img.src = imageUrl;
+                    img.onload = function() {
+                        // La IA genera la invitación completa, mostramos la imagen directamente
+                        loading.classList.add('hidden');
+                        img.classList.remove('hidden');
+                        downloadBtn.disabled = false;
+                    };
+                    img.onerror = function() {
+                        loading.classList.add('hidden');
+                        placeholder.classList.remove('hidden');
+                        alert("No se pudo cargar la imagen previamente guardada.");
+                    };
+                } else {
+                    placeholder.classList.remove('hidden');
+                }
+                
+                console.log("Proyecto cargado en la UI:", currentProjectId);
+            } catch (err) {
+                console.error("Error al ver el proyecto:", err);
+                alert("Error al cargar el proyecto: " + err.message);
+            }
+        }
+
+        // Duplicar un proyecto en Supabase o local
+        async function duplicateProjectInDB(id) {
+            try {
+                if (!hasSupabaseConfig || !supabaseClient) {
+                    const projects = getLocalProjects();
+                    const original = projects.find((p) => p.id === id);
+                    if (!original) throw new Error("Proyecto local no encontrado");
+                    const duplicate = {
+                        ...original,
+                        id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+                        created_at: new Date().toISOString()
+                    };
+                    projects.unshift(duplicate);
+                    setLocalProjects(projects);
+                } else {
+                    const { data: original, error: fetchErr } = await supabaseClient
+                        .from("projects")
+                        .select("*")
+                        .eq("id", id)
+                        .single();
+                    if (fetchErr) throw fetchErr;
+                    
+                    const { data: duplicate, error: insertErr } = await supabaseClient
+                        .from("projects")
+                        .insert({
+                            event_type_slug: original.event_type_slug,
+                            event_type_name: original.event_type_name,
+                            form_data: original.form_data,
+                            w4h1: original.w4h1
+                        })
+                        .select()
+                        .single();
+                    if (insertErr) throw insertErr;
+                    
+                    // Duplicar también las imágenes
+                    const { data: images } = await supabaseClient
+                        .from("generated_images")
+                        .select("*")
+                        .eq("project_id", id);
+                        
+                    if (images && images.length > 0) {
+                        await supabaseClient
+                            .from("generated_images")
+                            .insert({
+                                project_id: duplicate.id,
+                                url: images[0].url
+                            });
+                    }
+                }
+
+                alert("Proyecto duplicado con éxito");
+                await loadProjectsFromSupabase();
+            } catch (err) {
+                console.error("Error al duplicar el proyecto:", err);
+                alert("Error al duplicar: " + err.message);
+            }
+        }
+
+        // Eliminar un proyecto
+        async function deleteProjectFromDB(id) {
+            if (!confirm("¿Estás seguro de que deseas eliminar este proyecto de forma permanente?")) return;
+            try {
+                if (!hasSupabaseConfig || !supabaseClient) {
+                    const projects = getLocalProjects().filter((p) => p.id !== id);
+                    setLocalProjects(projects);
+                } else {
+                    const { error } = await supabaseClient
+                        .from("projects")
+                        .delete()
+                        .eq("id", id);
+                    if (error) throw error;
+                }
+                
+                alert("Proyecto eliminado con éxito");
+                await loadProjectsFromSupabase();
+            } catch (err) {
+                console.error("Error al eliminar el proyecto:", err);
+                alert("Error al eliminar: " + err.message);
+            }
+        }
+
+        // Copiar al portapapeles
+        function copyToClipboard(type) {
+            const text = type === 'json' ? JSON.stringify(currentW4h1, null, 2) : currentPrompt;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(text).then(() => {
+                    alert(`${type === 'json' ? 'JSON' : 'Prompt'} copiado al portapapeles`);
+                }).catch(() => {
+                    fallbackCopyToClipboard(text, type);
+                });
+            } else {
+                fallbackCopyToClipboard(text, type);
+            }
+        }
+
+        function fallbackCopyToClipboard(text, type) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            alert(`${type === 'json' ? 'JSON' : 'Prompt'} copiado al portapapeles`);
+        }
+
+        // Volver al formulario desde resultados
+        function editForm() {
+            document.getElementById('result-section').classList.remove('active');
+            document.getElementById('form-section').classList.add('active');
+        }
+
+        // Inicializar
+        document.addEventListener('DOMContentLoaded', () => {
+            renderTemplates();
+
+            // Cargar API Key y modelo desde local storage al inicio
+            const savedKey = localStorage.getItem("pollinations_api_key") || "";
+            const savedModel = localStorage.getItem("pollinations_selected_model") || "zimage";
+            
+            const keyInput = document.getElementById('api-key-input');
+            const modelSelect = document.getElementById('model-select');
+            
+            if (keyInput) keyInput.value = savedKey;
+            if (modelSelect) modelSelect.value = savedModel;
+
+            // Event listener para boton continuar
+            document.getElementById('continue-btn').addEventListener('click', goToForm);
+        });
+    </script>
+</body>
+</html>
